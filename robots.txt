@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://wldms141692-debug.github.io/sitemap.xml
