@@ -1,4 +1,3 @@
-<!-- revamp-1213:creme -->
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -68,66 +67,44 @@
 body{margin:0;background:#FBF6EE;color:#2A211A;font-family:"Noto Sans KR",-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
 header{border-bottom:1px solid #E7DACB;padding:16px 20px;text-align:center;background:#FFFCF7}
-header .logo{font-family:"Cormorant Garamond","Gowun Batang",serif;font-size:17px;letter-spacing:.34em}
+header .logo{font-family:"Cormorant Garamond","Gowun Batang",serif;font-size:17px;letter-spacing:.34em;font-weight:500;text-transform:none}
 header .ko{display:block;font-size:9px;letter-spacing:.3em;color:#8A7663;margin-top:5px}
-main{max-width:720px;margin:0 auto;padding:26px 20px 56px}
-.kicker{font-size:9.5px;letter-spacing:.28em;color:#B4795A;margin:0 0 12px;font-weight:600}
-h1{font-family:"Gowun Batang",serif;font-size:22px;font-weight:400;line-height:1.5;margin:0 0 6px;letter-spacing:.01em}
-.byline{font-size:10.5px;letter-spacing:.2em;color:#8A7663;margin:0 0 20px}
-.lead{display:block;margin:0 0 6px;background:#EFE2D3;border-radius:2px;overflow:hidden}
-.lead img{width:100%;display:block}
-.cap{font-size:10px;letter-spacing:.12em;color:#A08B76;text-align:right;margin:0 0 26px}
-blockquote.editor{margin:0 0 26px;padding:4px 0 4px 18px;border-left:2px solid #B4795A}
-blockquote.editor .who{display:block;font-size:9.5px;letter-spacing:.26em;color:#B4795A;margin:0 0 8px}
-blockquote.editor p{font-family:"Gowun Batang",serif;font-size:14px;line-height:1.85;margin:0;color:#3B2F26}
-.sum{list-style:none;padding:0;margin:0 0 30px;border-top:1px solid #E7DACB}
-.sum li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #E7DACB;font-size:12px}
-.sum .k{color:#8A7663;letter-spacing:.06em}
-.sum .v{text-align:right;font-weight:500}
-.btn{display:block;text-align:center;background:#2A211A;color:#FFFCF7;font-size:11.5px;font-weight:600;letter-spacing:.12em;padding:15px 10px;border-radius:10px;margin:0 0 10px}
-.btn.line{background:transparent;color:#2A211A;border:1px solid #C9B49C}
-.hint{font-size:11.5px;color:#8A7663;line-height:1.75;text-align:center;margin:0 0 34px}
+main{max-width:760px;margin:0 auto;padding:22px 20px 48px}
+.photo{display:block;text-align:center;background:#EFE2D3;padding:10px;border-radius:10px}
+.photo img{max-width:100%;max-height:74vh;object-fit:contain;display:inline-block}
+h1{font-family:"Gowun Batang",serif;font-size:17px;font-weight:500;line-height:1.55;margin:22px 0 6px;letter-spacing:.01em}
+.brand{font-size:10.5px;letter-spacing:.24em;color:#B4795A;margin:0 0 18px;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:12px;margin:0 0 22px}
+th,td{text-align:left;padding:9px 0;border-bottom:1px solid #E7DACB;vertical-align:top}
+th{width:88px;color:#8A7663;font-weight:400}
+.btn{display:block;text-align:center;background:#2A211A;color:#FFFCF7;font-size:11.5px;font-weight:600;letter-spacing:.12em;padding:15px 10px;margin:0 0 10px;border-radius:10px}
+.hint{font-size:11.5px;color:#8A7663;line-height:1.7;text-align:center;margin:0 0 34px}
 .hint a{border-bottom:1px solid #E7DACB}
-h2{font-size:10.5px;font-weight:600;letter-spacing:.26em;color:#B4795A;margin:0 0 14px}
-.looks{display:grid;gap:10px;margin:0 0 26px}
-.look{background:#EFE2D3;border-radius:2px;overflow:hidden;position:relative;margin:0}
-.look img{width:100%;display:block}
-.look .lb{position:absolute;left:10px;top:10px;font-size:9px;letter-spacing:.2em;color:#FFFCF7;background:rgba(42,33,26,.55);padding:4px 7px}
-.more{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 28px;padding:0;list-style:none}
-.more img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#EFE2D3}
-.rel{list-style:none;display:grid;grid-template-columns:repeat(2,1fr);gap:14px 10px;padding:0;margin:0 0 20px}
-.rel img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:#EFE2D3}
-.rel .rn{display:block;font-family:"Gowun Batang",serif;font-size:12px;line-height:1.5;margin-top:8px}
-.rel .rno{display:block;font-size:9px;letter-spacing:.16em;color:#A08B76;margin-top:3px}
-footer{border-top:1px solid #E7DACB;padding:22px;text-align:center;font-size:10px;letter-spacing:.14em;color:#8A7663}
-footer a{border-bottom:1px solid #E7DACB}
-@media(min-width:560px){.looks{grid-template-columns:1fr 1fr}}</style>
+h2{font-size:11px;font-weight:500;letter-spacing:.2em;color:#8A7663;margin:0 0 14px;text-transform:uppercase}
+.rel{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0;margin:0 0 30px}
+.rel li a{display:block}
+.rel img{width:100%;aspect-ratio:1/1;object-fit:cover;background:#EFE2D3;display:block;border-radius:10px}
+.rel .rn{font-size:10.5px;line-height:1.45;color:#2A211A;margin-top:6px;display:block;height:2.9em;overflow:hidden}
+footer{border-top:1px solid #E7DACB;padding:20px;text-align:center;font-size:10px;letter-spacing:.14em;color:#8A7663}
+footer a{border-bottom:1px solid #E7DACB;padding-bottom:2px}
+@media(max-width:420px){.rel{grid-template-columns:repeat(2,1fr)}}</style>
 <script src="/stat.js" defer></script>
 </head>
 <body>
-<header><a href="/"><span class="logo">CREME BOUTIQUE</span><span class="ko">크렘 부티크 · EDITORIAL SELECTION</span></a></header>
+<header><a href="/"><span class="logo">CREME BOUTIQUE</span><span class="ko">크렘 부티크</span></a></header>
 <main>
-<article>
-<p class="kicker">CREME EDITORIAL — SELECTION #468229</p>
-<h1>[PRADA] 프라다 신발</h1>
-<p class="byline">신발 · 룩북 9컷 · 크렘 부티크</p>
-<a class="lead" href="/#/p/49_436"><img src="https://xcimg.szwego.com/img/63f7c123/20260731/i1785429470996_3544_0_0.jpg?imageView2/2/w/900/format/jpg/q/84" alt="PRADA 프라다 신발 대표 사진" decoding="async"></a>
-<p class="cap">PHOTO 01 / 09</p>
-<blockquote class="editor"><span class="who">EDITOR'S NOTE</span><p>신발은 굽과 앞코의 비례가 전체 인상을 정합니다. 큰 컷 한 장과 이어지는 컷 몇 장이면 이 아이템의 결이 대부분 설명됩니다.</p></blockquote>
-<ul class="sum"><li><span class="k">브랜드</span><span class="v">PRADA</span></li><li><span class="k">셀렉션 번호</span><span class="v">468229</span></li><li><span class="k">라인</span><span class="v">신발</span></li><li><span class="k">룩북 컷</span><span class="v">9장</span></li><li><span class="k">문의</span><span class="v">카카오톡 1:1</span></li></ul>
-<a class="btn" href="/#/p/49_436">크렘 부티크에서 크게 보기</a>
-<a class="btn line" href="https://open.kakao.com/o/sMUN8c0i" target="_blank" rel="noopener">카카오톡으로 문의하기</a>
-<p class="hint">재고·사이즈·가격은 카카오톡 1:1로 안내합니다.<br>
-<a href="/browse/">에디토리얼 전체 보기</a> · <a href="/browse/g/shoes/">신발 라인</a> · <a href="/">홈으로</a></p>
-<div class="looks"><figure class="look"><span class="lb">LOOK 01</span><img src="https://xcimg.szwego.com/img/63f7c123/20260731/i1785429470996_3544_0_0.jpg?imageView2/2/w/900/format/jpg/q/82" alt="PRADA 프라다 신발 컷 1"></figure><figure class="look"><span class="lb">LOOK 02</span><img src="https://xcimg.szwego.com/img/63f7c123/20260731/i1785429470997_9174_0_1.jpg?imageView2/2/w/900/format/jpg/q/82" alt="PRADA 프라다 신발 컷 2" loading=lazy></figure><figure class="look"><span class="lb">LOOK 03</span><img src="https://xcimg.szwego.com/img/63f7c123/20260731/i1785429478285_2655_0_2.jpg?imageView2/2/w/900/format/jpg/q/82" alt="PRADA 프라다 신발 컷 3" loading=lazy></figure></div>
-<h2>NEXT CUTS</h2><ul class="more"><li><img src="https://xcimg.szwego.com/img/63f7c123/20260731/i1785429478357_4636_0_3.jpg?imageView2/2/w/500/format/jpg/q/78" alt="프라다 신발 이어지는 컷" loading="lazy"></li><li><img src="https://xcimg.szwego.com/img/63f7c123/20260731/i1785429470996_6457_0_4.jpg?imageView2/2/w/500/format/jpg/q/78" alt="프라다 신발 이어지는 컷" loading="lazy"></li><li><img src="https://xcimg.szwego.com/img/63f7c123/20260731/i1785429475523_8649_0_5.jpg?imageView2/2/w/500/format/jpg/q/78" alt="프라다 신발 이어지는 컷" loading="lazy"></li><li><img src="https://xcimg.szwego.com/img/63f7c123/20260731/i1785429471000_9088_0_6.jpg?imageView2/2/w/500/format/jpg/q/78" alt="프라다 신발 이어지는 컷" loading="lazy"></li><li><img src="https://xcimg.szwego.com/img/63f7c123/20260731/i1785429470915_6765_0_7.jpg?imageView2/2/w/500/format/jpg/q/78" alt="프라다 신발 이어지는 컷" loading="lazy"></li><li><img src="https://xcimg.szwego.com/img/63f7c123/20260731/i1785429475617_7725_0_8.jpg?imageView2/2/w/500/format/jpg/q/78" alt="프라다 신발 이어지는 컷" loading="lazy"></li></ul>
-<section>
-<h2>SAME BRAND EDITORIAL</h2>
-<ul class="rel"><li><a href="/p/49_447/"><img src="https://xcimg.szwego.com/imgHD/dfdc0e35/20260730/cmp_i1785371544359_5049_0_0.jpg?imageView2/2/w/600/format/jpg/q/78" alt="PRADA 프라다 신발" loading="lazy"><span class="rn">프라다 신발</span><span class="rno">SELECTION #468242</span></a></li><li><a href="/p/49_435/"><img src="https://xcimg.szwego.com/img/63f7c123/20260731/i1785429494944_4826_0_0.jpg?imageView2/2/w/600/format/jpg/q/78" alt="PRADA 프라다 신발" loading="lazy"><span class="rn">프라다 신발</span><span class="rno">SELECTION #468230</span></a></li><li><a href="/p/49_446/"><img src="https://xcimg.szwego.com/imgHD/dfdc0e35/20260730/cmp_i1785371570416_973_0_0.jpg?imageView2/2/w/600/format/jpg/q/78" alt="PRADA 프라다 신발" loading="lazy"><span class="rn">프라다 신발</span><span class="rno">SELECTION #468243</span></a></li><li><a href="/p/49_434/"><img src="https://xcimg.szwego.com/img/63f7c123/20260731/i1785429520787_1122_0_0.jpg?imageView2/2/w/600/format/jpg/q/78" alt="PRADA 프라다 신발" loading="lazy"><span class="rn">프라다 신발</span><span class="rno">SELECTION #468231</span></a></li></ul>
-<p class="hint"><a href="/browse/b/prada/">PRADA 에디토리얼 전체 →</a></p>
-</section>
-</article>
+<a class="photo" href="/#/p/49_436"><img src="https://xcimg.szwego.com/img/63f7c123/20260731/i1785429470996_3544_0_0.jpg?imageView2/2/w/800/format/jpg" alt="프라다 신발 PRADA 상품 사진"></a>
+<h1>프라다 신발</h1>
+<p class="brand">PRADA</p><p class="kw" style="font-size:11.5px;line-height:1.95;letter-spacing:.01em;opacity:.78;margin:0 0 18px;max-width:62em">프라다신발 · 프라다 신발 · PRADA 신발 — 크렘 부티크 에디토리얼 셀렉션이 실물 사진으로 소개하는 미러급 수입 퀄리티 상품입니다.</p><nav style="font-size:11px;letter-spacing:.06em;line-height:2;margin:-6px 0 20px"><a href="/browse/b/prada/" style="border-bottom:1px solid currentColor">PRADA 전체 상품</a> · <a href="/browse/g/shoes/" style="border-bottom:1px solid currentColor">신발 전체</a> · <a href="/browse/" style="border-bottom:1px solid currentColor">전체 상품 목록</a></nav>
+<table>
+<tr><th>브랜드</th><td>PRADA</td></tr>
+<tr><th>카테고리</th><td>신발</td></tr>
+<tr><th>상품번호</th><td>468229</td></tr>
+</table>
+<a class="btn" href="/#/p/49_436">크렘 부티크에서 보기 →</a>
+<p class="hint">재고·사이즈·가격은 카카오톡으로 문의해 주세요.<br><a href="https://open.kakao.com/o/sMUN8c0i" target="_blank" rel="noopener">카카오톡 문의</a> · <a href="/browse/">전체 상품 목록</a> · <a href="/">홈으로</a></p>
+<section><h2>PRADA 다른 상품</h2><ul class="rel"><li><a href="/p/49_437/"><img src="https://xcimg.szwego.com/imgHD/2b94df99/20260730/cmp_i1785421944835_7632_0_0.jpg?imageView2/2/w/800/format/jpg" alt="프라다 신발 PRADA 상품 사진" loading="lazy"><span class="rn">프라다 신발</span></a></li><li><a href="/p/49_435/"><img src="https://xcimg.szwego.com/img/63f7c123/20260731/i1785429494944_4826_0_0.jpg?imageView2/2/w/800/format/jpg" alt="프라다 신발 PRADA 상품 사진" loading="lazy"><span class="rn">프라다 신발</span></a></li><li><a href="/p/49_438/"><img src="https://xcimg.szwego.com/imgHD/2b94df99/20260730/cmp_i1785421917442_9805_0_0.jpg?imageView2/2/w/800/format/jpg" alt="프라다 신발 PRADA 상품 사진" loading="lazy"><span class="rn">프라다 신발</span></a></li><li><a href="/p/49_434/"><img src="https://xcimg.szwego.com/img/63f7c123/20260731/i1785429520787_1122_0_0.jpg?imageView2/2/w/800/format/jpg" alt="프라다 신발 PRADA 상품 사진" loading="lazy"><span class="rn">프라다 신발</span></a></li><li><a href="/p/49_439/"><img src="https://xcimg.szwego.com/imgHD/dfdc0e35/20260730/cmp_i1785371766954_1143_0_0.jpg?imageView2/2/w/800/format/jpg" alt="프라다 신발 PRADA 상품 사진" loading="lazy"><span class="rn">프라다 신발</span></a></li><li><a href="/p/49_433/"><img src="https://xcimg.szwego.com/img/63f7c123/20260731/i1785429537913_4912_0_0.jpg?imageView2/2/w/800/format/jpg" alt="프라다 신발 PRADA 상품 사진" loading="lazy"><span class="rn">프라다 신발</span></a></li></ul><p style="font-size:11px;letter-spacing:.06em;margin:0 0 26px"><a href="/browse/b/prada/" style="border-bottom:1px solid currentColor">PRADA 상품 전체 보기 →</a> · <a href="/browse/g/shoes/" style="border-bottom:1px solid currentColor">신발 전체 보기 →</a></p></section>
 </main>
-<footer>© CREME BOUTIQUE 크렘 부티크 · <a href="/">홈으로</a> · <a href="/browse/">전체 상품</a></footer>
+<footer>© CREME BOUTIQUE · <a href="/">홈으로</a> · <a href="/browse/">전체 상품 목록</a></footer>
 </body>
 </html>
