@@ -26,8 +26,20 @@
       return BOT_RE.test(String(navigator.userAgent || ''));
     } catch (e) { return false; }
   })();
+  /* 2026-12-12 지은님: ?notrack=1 또는 vv_notrack 플래그가 있으면 통계를 아예 보내지 않는다 */
+  var NOTRACK = (function () {
+    try {
+      if (/(^|[?&])notrack=1(&|$)/.test(String(location.search || ''))) { try { sessionStorage.setItem('vv_notrack', '1'); } catch (e) {} return true; }
+      if (/(^|[?&#])notrack=1(&|$)/.test(String(location.hash || ''))) { try { sessionStorage.setItem('vv_notrack', '1'); } catch (e) {} return true; }
+      if (localStorage.getItem('vv_notrack') === '1') return true;
+      if (sessionStorage.getItem('vv_notrack') === '1') return true;
+    } catch (e) {}
+    return false;
+  })();
   var LIVE = (function () {
     try {
+      if (NOTRACK) return false;
+try {
       if (BOT) return false;
       if (location.protocol !== 'http:' && location.protocol !== 'https:') return false;
       return !/^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(location.hostname);
@@ -39,7 +51,10 @@
 
   /* ---------------- 상품번호(품번) — 메인 통계의 p{상품번호} 와 같은 값 ---------------- */
   function productCode() {
-    try {
+    try {    
+      var mv = document.querySelector('meta[name="vivid:no"]');
+          if (mv) { var vv = String(mv.getAttribute('content') || '').trim(); if (vv) return vv; }
+
       var ths = document.querySelectorAll('th'), i, th, td;
       for (i = 0; i < ths.length; i++) {
         th = ths[i];

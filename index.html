@@ -6397,8 +6397,24 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
     }catch(e){ return false; }
   })();
   /* 로컬 파일·localhost 미리보기는 세지 않는다(검증이 실제 통계를 오염시키지 않게) */
+
+  /* 2026-12-12 지은님: 테스트·검증 접속은 통계에서 뺀다.
+     주소에 ?notrack=1 이 있거나 localStorage/sessionStorage 에 vv_notrack=1 플래그가 있으면
+     방문자·유입경로·지역·상품조회(mantledb.sh) 를 아예 보내지 않는다. */
+  var STAT_NOTRACK = (function(){
+    try{
+      if(/(^|[?&])notrack=1(&|$)/.test(String(location.search || ''))){ try{ sessionStorage.setItem('vv_notrack', '1'); }catch(e){} return true; }
+      if(/(^|[?&#])notrack=1(&|$)/.test(String(location.hash || ''))){ try{ sessionStorage.setItem('vv_notrack', '1'); }catch(e){} return true; }
+      if(localStorage.getItem('vv_notrack') === '1') return true;
+      if(sessionStorage.getItem('vv_notrack') === '1') return true;
+    }catch(e){}
+    return false;
+  })();
+
   var STAT_LIVE = (function(){
     try{
+      if(STAT_NOTRACK) return false;
+try{
       if(STAT_BOT) return false;
       if(location.protocol !== 'http:' && location.protocol !== 'https:') return false;
       return !/^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(location.hostname);
