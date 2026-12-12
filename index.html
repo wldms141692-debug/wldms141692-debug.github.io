@@ -6414,7 +6414,6 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
   var STAT_LIVE = (function(){
     try{
       if(STAT_NOTRACK) return false;
-try{
       if(STAT_BOT) return false;
       if(location.protocol !== 'http:' && location.protocol !== 'https:') return false;
       return !/^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(location.hostname);

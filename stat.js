@@ -39,7 +39,6 @@
   var LIVE = (function () {
     try {
       if (NOTRACK) return false;
-try {
       if (BOT) return false;
       if (location.protocol !== 'http:' && location.protocol !== 'https:') return false;
       return !/^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(location.hostname);
