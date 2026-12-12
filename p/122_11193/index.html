@@ -1,4 +1,3 @@
-<!-- revamp-1213:creme -->
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -68,66 +67,45 @@
 body{margin:0;background:#FBF6EE;color:#2A211A;font-family:"Noto Sans KR",-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
 header{border-bottom:1px solid #E7DACB;padding:16px 20px;text-align:center;background:#FFFCF7}
-header .logo{font-family:"Cormorant Garamond","Gowun Batang",serif;font-size:17px;letter-spacing:.34em}
+header .logo{font-family:"Cormorant Garamond","Gowun Batang",serif;font-size:17px;letter-spacing:.34em;font-weight:500;text-transform:none}
 header .ko{display:block;font-size:9px;letter-spacing:.3em;color:#8A7663;margin-top:5px}
-main{max-width:720px;margin:0 auto;padding:26px 20px 56px}
-.kicker{font-size:9.5px;letter-spacing:.28em;color:#B4795A;margin:0 0 12px;font-weight:600}
-h1{font-family:"Gowun Batang",serif;font-size:22px;font-weight:400;line-height:1.5;margin:0 0 6px;letter-spacing:.01em}
-.byline{font-size:10.5px;letter-spacing:.2em;color:#8A7663;margin:0 0 20px}
-.lead{display:block;margin:0 0 6px;background:#EFE2D3;border-radius:2px;overflow:hidden}
-.lead img{width:100%;display:block}
-.cap{font-size:10px;letter-spacing:.12em;color:#A08B76;text-align:right;margin:0 0 26px}
-blockquote.editor{margin:0 0 26px;padding:4px 0 4px 18px;border-left:2px solid #B4795A}
-blockquote.editor .who{display:block;font-size:9.5px;letter-spacing:.26em;color:#B4795A;margin:0 0 8px}
-blockquote.editor p{font-family:"Gowun Batang",serif;font-size:14px;line-height:1.85;margin:0;color:#3B2F26}
-.sum{list-style:none;padding:0;margin:0 0 30px;border-top:1px solid #E7DACB}
-.sum li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #E7DACB;font-size:12px}
-.sum .k{color:#8A7663;letter-spacing:.06em}
-.sum .v{text-align:right;font-weight:500}
-.btn{display:block;text-align:center;background:#2A211A;color:#FFFCF7;font-size:11.5px;font-weight:600;letter-spacing:.12em;padding:15px 10px;border-radius:10px;margin:0 0 10px}
-.btn.line{background:transparent;color:#2A211A;border:1px solid #C9B49C}
-.hint{font-size:11.5px;color:#8A7663;line-height:1.75;text-align:center;margin:0 0 34px}
+main{max-width:760px;margin:0 auto;padding:22px 20px 48px}
+.photo{display:block;text-align:center;background:#EFE2D3;padding:10px;border-radius:10px}
+.photo img{max-width:100%;max-height:74vh;object-fit:contain;display:inline-block}
+h1{font-family:"Gowun Batang",serif;font-size:17px;font-weight:500;line-height:1.55;margin:22px 0 6px;letter-spacing:.01em}
+.brand{font-size:10.5px;letter-spacing:.24em;color:#B4795A;margin:0 0 18px;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:12px;margin:0 0 22px}
+th,td{text-align:left;padding:9px 0;border-bottom:1px solid #E7DACB;vertical-align:top}
+th{width:88px;color:#8A7663;font-weight:400}
+.btn{display:block;text-align:center;background:#2A211A;color:#FFFCF7;font-size:11.5px;font-weight:600;letter-spacing:.12em;padding:15px 10px;margin:0 0 10px;border-radius:10px}
+.hint{font-size:11.5px;color:#8A7663;line-height:1.7;text-align:center;margin:0 0 34px}
 .hint a{border-bottom:1px solid #E7DACB}
-h2{font-size:10.5px;font-weight:600;letter-spacing:.26em;color:#B4795A;margin:0 0 14px}
-.looks{display:grid;gap:10px;margin:0 0 26px}
-.look{background:#EFE2D3;border-radius:2px;overflow:hidden;position:relative;margin:0}
-.look img{width:100%;display:block}
-.look .lb{position:absolute;left:10px;top:10px;font-size:9px;letter-spacing:.2em;color:#FFFCF7;background:rgba(42,33,26,.55);padding:4px 7px}
-.more{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 28px;padding:0;list-style:none}
-.more img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#EFE2D3}
-.rel{list-style:none;display:grid;grid-template-columns:repeat(2,1fr);gap:14px 10px;padding:0;margin:0 0 20px}
-.rel img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:#EFE2D3}
-.rel .rn{display:block;font-family:"Gowun Batang",serif;font-size:12px;line-height:1.5;margin-top:8px}
-.rel .rno{display:block;font-size:9px;letter-spacing:.16em;color:#A08B76;margin-top:3px}
-footer{border-top:1px solid #E7DACB;padding:22px;text-align:center;font-size:10px;letter-spacing:.14em;color:#8A7663}
-footer a{border-bottom:1px solid #E7DACB}
-@media(min-width:560px){.looks{grid-template-columns:1fr 1fr}}</style>
+h2{font-size:11px;font-weight:500;letter-spacing:.2em;color:#8A7663;margin:0 0 14px;text-transform:uppercase}
+.rel{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0;margin:0 0 30px}
+.rel li a{display:block}
+.rel img{width:100%;aspect-ratio:1/1;object-fit:cover;background:#EFE2D3;display:block;border-radius:10px}
+.rel .rn{font-size:10.5px;line-height:1.45;color:#2A211A;margin-top:6px;display:block;height:2.9em;overflow:hidden}
+footer{border-top:1px solid #E7DACB;padding:20px;text-align:center;font-size:10px;letter-spacing:.14em;color:#8A7663}
+footer a{border-bottom:1px solid #E7DACB;padding-bottom:2px}
+@media(max-width:420px){.rel{grid-template-columns:repeat(2,1fr)}}</style>
 <script src="/stat.js" defer></script>
 </head>
 <body>
-<header><a href="/"><span class="logo">CREME BOUTIQUE</span><span class="ko">크렘 부티크 · EDITORIAL SELECTION</span></a></header>
+<header><a href="/"><span class="logo">CREME BOUTIQUE</span><span class="ko">크렘 부티크</span></a></header>
 <main>
-<article>
-<p class="kicker">CREME EDITORIAL — SELECTION #406256</p>
-<h1>[BOTTEGA VENETA] 보테가 베네타 클러치</h1>
-<p class="byline">가방 · 룩북 9컷 · 크렘 부티크</p>
-<a class="lead" href="/#/p/122_11193"><img src="https://xcimg.szwego.com/20241222/i1734851156_8148_0.jpg?imageView2/2/w/900/format/jpg/q/84" alt="BOTTEGA VENETA 보테가 베네타 클러치 대표 사진" decoding="async"></a>
-<p class="cap">PHOTO 01 / 09</p>
-<blockquote class="editor"><span class="who">EDITOR'S NOTE</span><p>가방은 매일 드는 물건이라 사진보다 실루엣이 먼저 보여야 합니다. 큰 컷 한 장과 이어지는 컷 몇 장이면 이 아이템의 결이 대부분 설명됩니다.</p></blockquote>
-<ul class="sum"><li><span class="k">브랜드</span><span class="v">BOTTEGA VENETA</span></li><li><span class="k">셀렉션 번호</span><span class="v">406256</span></li><li><span class="k">라인</span><span class="v">가방</span></li><li><span class="k">룩북 컷</span><span class="v">9장</span></li><li><span class="k">표기 사이즈</span><span class="v">18.5 × 11.5 × 8.5 cm</span></li><li><span class="k">문의</span><span class="v">카카오톡 1:1</span></li></ul>
-<a class="btn" href="/#/p/122_11193">크렘 부티크에서 크게 보기</a>
-<a class="btn line" href="https://open.kakao.com/o/sMUN8c0i" target="_blank" rel="noopener">카카오톡으로 문의하기</a>
-<p class="hint">재고·사이즈·가격은 카카오톡 1:1로 안내합니다.<br>
-<a href="/browse/">에디토리얼 전체 보기</a> · <a href="/browse/g/bag/">가방 라인</a> · <a href="/">홈으로</a></p>
-<div class="looks"><figure class="look"><span class="lb">LOOK 01</span><img src="https://xcimg.szwego.com/20241222/i1734851156_8148_0.jpg?imageView2/2/w/900/format/jpg/q/82" alt="BOTTEGA VENETA 보테가 베네타 클러치 컷 1"></figure><figure class="look"><span class="lb">LOOK 02</span><img src="https://xcimg.szwego.com/20241222/i1734851156_7487_1.jpg?imageView2/2/w/900/format/jpg/q/82" alt="BOTTEGA VENETA 보테가 베네타 클러치 컷 2" loading=lazy></figure><figure class="look"><span class="lb">LOOK 03</span><img src="https://xcimg.szwego.com/20241222/i1734851156_8946_2.jpg?imageView2/2/w/900/format/jpg/q/82" alt="BOTTEGA VENETA 보테가 베네타 클러치 컷 3" loading=lazy></figure></div>
-<h2>NEXT CUTS</h2><ul class="more"><li><img src="https://xcimg.szwego.com/20241222/i1734851156_193_4.jpg?imageView2/2/w/500/format/jpg/q/78" alt="보테가 베네타 클러치 이어지는 컷" loading="lazy"></li><li><img src="https://xcimg.szwego.com/20241222/i1734851156_2307_5.jpg?imageView2/2/w/500/format/jpg/q/78" alt="보테가 베네타 클러치 이어지는 컷" loading="lazy"></li><li><img src="https://xcimg.szwego.com/20241222/i1734851156_6173_3.jpg?imageView2/2/w/500/format/jpg/q/78" alt="보테가 베네타 클러치 이어지는 컷" loading="lazy"></li><li><img src="https://xcimg.szwego.com/20241222/i1734851156_8072_6.jpg?imageView2/2/w/500/format/jpg/q/78" alt="보테가 베네타 클러치 이어지는 컷" loading="lazy"></li><li><img src="https://xcimg.szwego.com/20241222/i1734851156_6877_7.jpg?imageView2/2/w/500/format/jpg/q/78" alt="보테가 베네타 클러치 이어지는 컷" loading="lazy"></li><li><img src="https://xcimg.szwego.com/20241222/i1734851156_1393_8.jpg?imageView2/2/w/500/format/jpg/q/78" alt="보테가 베네타 클러치 이어지는 컷" loading="lazy"></li></ul>
-<section>
-<h2>SAME BRAND EDITORIAL</h2>
-<ul class="rel"><li><a href="/p/3_195/"><img src="https://xcimg.szwego.com/img/3bf25d40/20250723/i1753259828_7349_0.jpg?imageView2/2/w/600/format/jpg/q/78" alt="BOTTEGA VENETA 보테가 베네타 토스카" loading="lazy"><span class="rn">보테가 베네타 토스카</span><span class="rno">SELECTION #406322</span></a></li><li><a href="/p/122_11194/"><img src="https://xcimg.szwego.com/img/3bf25d40/20250514/i1747200937_7047_8.jpg?imageView2/2/w/600/format/jpg/q/78" alt="BOTTEGA VENETA 보테가 베네타 클러치" loading="lazy"><span class="rn">보테가 베네타 클러치</span><span class="rno">SELECTION #406260</span></a></li><li><a href="/p/3_197/"><img src="https://xcimg.szwego.com/img/3bf25d40/20250717/i1752736604_7832_4.jpg?imageView2/2/w/600/format/jpg/q/78" alt="BOTTEGA VENETA 보테가 베네타 가방" loading="lazy"><span class="rn">보테가 베네타 가방</span><span class="rno">SELECTION #406318</span></a></li><li><a href="/p/3_194/"><img src="https://xcimg.szwego.com/img/3bf25d40/20250729/i1753768984_254_3.jpg?imageView2/2/w/600/format/jpg/q/78" alt="BOTTEGA VENETA 보테가 베네타 클러치" loading="lazy"><span class="rn">보테가 베네타 클러치</span><span class="rno">SELECTION #406261</span></a></li></ul>
-<p class="hint"><a href="/browse/b/bottega-veneta/">BOTTEGA VENETA 에디토리얼 전체 →</a></p>
-</section>
-</article>
+<a class="photo" href="/#/p/122_11193"><img src="https://xcimg.szwego.com/20241222/i1734851156_8148_0.jpg?imageView2/2/w/800/format/jpg" alt="보테가 베네타 클러치 BOTTEGA VENETA 상품 사진"></a>
+<h1>보테가 베네타 클러치</h1>
+<p class="brand">BOTTEGA VENETA</p><p class="kw" style="font-size:11.5px;line-height:1.95;letter-spacing:.01em;opacity:.78;margin:0 0 18px;max-width:62em">보테가베네타클러치 · 보테가 베네타 클러치 · BOTTEGA VENETA 가방 — 크렘 부티크 에디토리얼 셀렉션이 실물 사진으로 소개하는 미러급 수입 퀄리티 상품입니다.</p><nav style="font-size:11px;letter-spacing:.06em;line-height:2;margin:-6px 0 20px"><a href="/browse/b/bottega-veneta/" style="border-bottom:1px solid currentColor">BOTTEGA VENETA 전체 상품</a> · <a href="/browse/g/bag/" style="border-bottom:1px solid currentColor">가방 전체</a> · <a href="/browse/" style="border-bottom:1px solid currentColor">전체 상품 목록</a></nav>
+<table>
+<tr><th>브랜드</th><td>BOTTEGA VENETA</td></tr>
+<tr><th>카테고리</th><td>가방</td></tr>
+<tr><th>사이즈</th><td>18.5 × 11.5 × 8.5 cm</td></tr>
+<tr><th>상품번호</th><td>406256</td></tr>
+</table>
+<a class="btn" href="/#/p/122_11193">크렘 부티크에서 보기 →</a>
+<p class="hint">재고·사이즈·가격은 카카오톡으로 문의해 주세요.<br><a href="https://open.kakao.com/o/sMUN8c0i" target="_blank" rel="noopener">카카오톡 문의</a> · <a href="/browse/">전체 상품 목록</a> · <a href="/">홈으로</a></p>
+<section><h2>BOTTEGA VENETA 다른 상품</h2><ul class="rel"><li><a href="/p/122_11194/"><img src="https://xcimg.szwego.com/img/3bf25d40/20250514/i1747200937_7047_8.jpg?imageView2/2/w/800/format/jpg" alt="보테가 베네타 클러치 BOTTEGA VENETA 상품 사진" loading="lazy"><span class="rn">보테가 베네타 클러치</span></a></li><li><a href="/p/122_11192/"><img src="https://xcimg.szwego.com/20240419/i1713510539_1605_0.jpg?imageView2/2/w/800/format/jpg" alt="보테가 베네타 치타 BOTTEGA VENETA 상품 사진" loading="lazy"><span class="rn">보테가 베네타 치타</span></a></li><li><a href="/p/122_11195/"><img src="https://xcimg.szwego.com/20230224/i1677214592_8726_0.jpg?imageView2/2/w/800/format/jpg" alt="보테가 베네타 조디 BOTTEGA VENETA 상품 사진" loading="lazy"><span class="rn">보테가 베네타 조디</span></a></li><li><a href="/p/122_11191/"><img src="https://xcimg.szwego.com/20240419/i1713509843_5303_0.jpg?imageView2/2/w/800/format/jpg" alt="보테가 베네타 치타 BOTTEGA VENETA 상품 사진" loading="lazy"><span class="rn">보테가 베네타 치타</span></a></li><li><a href="/p/122_11196/"><img src="https://xcimg.szwego.com/20230224/i1677219106_8925_0.jpg?imageView2/2/w/800/format/jpg" alt="보테가 베네타 조디 BOTTEGA VENETA 상품 사진" loading="lazy"><span class="rn">보테가 베네타 조디</span></a></li><li><a href="/p/122_11190/"><img src="https://xcimg.szwego.com/20240709/i1720507640_1730_0.jpg?imageView2/2/w/800/format/jpg" alt="보테가 베네타 치타 BOTTEGA VENETA 상품 사진" loading="lazy"><span class="rn">보테가 베네타 치타</span></a></li></ul><p style="font-size:11px;letter-spacing:.06em;margin:0 0 26px"><a href="/browse/b/bottega-veneta/" style="border-bottom:1px solid currentColor">BOTTEGA VENETA 상품 전체 보기 →</a> · <a href="/browse/g/bag/" style="border-bottom:1px solid currentColor">가방 전체 보기 →</a></p></section>
 </main>
-<footer>© CREME BOUTIQUE 크렘 부티크 · <a href="/">홈으로</a> · <a href="/browse/">전체 상품</a></footer>
+<footer>© CREME BOUTIQUE · <a href="/">홈으로</a> · <a href="/browse/">전체 상품 목록</a></footer>
 </body>
 </html>
