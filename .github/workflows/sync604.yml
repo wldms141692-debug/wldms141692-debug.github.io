@@ -1,0 +1,68 @@
+name: sync604
+
+on:
+  push:
+    paths:
+      - '.github/workflows/sync604.yml'
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: sync604
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: 준비 (스크립트·1번 데이터)
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/sc
+          for f in sync604.py browse604.py templates.py content.py bintro.py; do
+            curl -fsSL -H "Accept: application/vnd.github.raw" \
+              -H "Authorization: Bearer ${{ github.token }}" \
+              "https://api.github.com/repos/6vividmk-ui/6vividmk-ui.github.io/contents/$f?ref=sync1213" \
+              -o "/tmp/sc/$f"
+          done
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/6vividmk-ui/6vividmk-ui.github.io /tmp/v1
+          git -C /tmp/v1 sparse-checkout set data
+          git config --global user.name "vivid-bot"
+          git config --global user.email "vivid-bot@users.noreply.github.com"
+
+      - name: 동기화 (데이터·상품 페이지·모음 페이지·사이트맵)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -u /tmp/sc/sync604.py --site creme --root . --v1 /tmp/v1/data --stage all --commit
+          python3 -u /tmp/sc/browse604.py --site creme --root . --stage all --commit
+
+      - name: 정리·빌드 확인
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git rm -q .github/workflows/sync604.yml || true
+          git commit -m "임시 동기화 워크플로 삭제" --no-verify || true
+          git push origin HEAD:main || true
+          for i in $(seq 1 24); do
+            s=$(curl -s -H "Authorization: Bearer $GITHUB_TOKEN" \
+              "https://api.github.com/repos/${{ github.repository }}/pages/builds/latest" \
+              | python3 -c "import sys,json;print(json.load(sys.stdin).get('status','?'))")
+            echo "pages: $s"
+            if [ "$s" = "built" ] || [ "$s" = "success" ]; then break; fi
+            if [ "$s" = "errored" ]; then
+              sleep 300
+              curl -s -X POST -H "Authorization: Bearer $GITHUB_TOKEN" \
+                "https://api.github.com/repos/${{ github.repository }}/pages/builds" >/dev/null || true
+            fi
+            sleep 30
+          done
