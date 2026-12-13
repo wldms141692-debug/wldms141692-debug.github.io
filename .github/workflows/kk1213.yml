@@ -1,0 +1,25 @@
+name: kk1213
+on: workflow_dispatch
+permissions:
+  contents: write
+  pages: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - name: run
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/kk
+          for f in kk.py bintro.py; do
+            curl -fsSL -H "Accept: application/vnd.github.raw" \
+              "https://api.github.com/repos/6vividmk-ui/6vividmk-ui.github.io/contents/kk1213/$f?ref=kk1213" \
+              -o "/tmp/kk/$f"
+          done
+          git config user.name "vivid-bot"
+          git config user.email "vivid-bot@users.noreply.github.com"
+          python3 /tmp/kk/kk.py --site creme --root . --commit --del-workflow .github/workflows/kk1213.yml
