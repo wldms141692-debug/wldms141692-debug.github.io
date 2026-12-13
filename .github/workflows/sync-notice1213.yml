@@ -1,0 +1,31 @@
+name: sync notice1213
+# 일회성 — 이 커밋에서 자기 자신을 지운다.
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-notice1213.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply
+        run: |
+          for i in 1 2 3 4 5; do
+            curl -fsSL -o /tmp/sync_notice.py "https://raw.githubusercontent.com/6vividmk-ui/6vividmk-ui.github.io/notice1213/notice1213/sync_notice.py?$RANDOM$RANDOM" && break
+            sleep 4
+          done
+          ls -l /tmp/sync_notice.py
+          grep -c "def main" /tmp/sync_notice.py
+          python3 -u /tmp/sync_notice.py --root .
+      - name: commit
+        run: |
+          git config user.name "vivid-admin"
+          git config user.email "vivid-admin@users.noreply.github.com"
+          rm -f .github/workflows/sync-notice1213.yml
+          rmdir --ignore-fail-on-non-empty .github/workflows .github 2>/dev/null || true
+          git add -A
+          git commit -m "UI: 공지 띠 320px대 잘림 방지 (1번 b2c32fb5 동기화)"
+          git push
