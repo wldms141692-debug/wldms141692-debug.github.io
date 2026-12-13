@@ -1,0 +1,34 @@
+name: sync best1213
+# one-shot: removes itself in the same commit
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-best1213.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch script
+        run: |
+          mkdir -p /tmp/sync
+          for f in sync_best.py hunk_pre.json hunk_post.json; do
+            for i in 1 2 3 4 5; do
+              curl -fsSL -o /tmp/sync/$f "https://raw.githubusercontent.com/6vividmk-ui/6vividmk-ui.github.io/best1213/$f?$RANDOM$RANDOM" && break
+              sleep 4
+            done
+            ls -l /tmp/sync/$f
+          done
+      - name: apply
+        run: python3 -u /tmp/sync/sync_best.py --root .
+      - name: commit
+        run: |
+          git config user.name "vivid-admin"
+          git config user.email "vivid-admin@users.noreply.github.com"
+          rm -f .github/workflows/sync-best1213.yml
+          rmdir --ignore-fail-on-non-empty .github/workflows .github 2>/dev/null || true
+          git add -A
+          git commit -m "UI: 홈 [머리글 | BEST TOP 12] 인기 랭킹 탭 + 모바일 글자 잘림 2곳 수정 (1번 8217d390f/9c638365 동기화)"
+          git push
