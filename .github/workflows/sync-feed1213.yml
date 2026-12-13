@@ -1,0 +1,32 @@
+name: sync feed1213
+# 일회성 — 이 커밋에서 자기 자신을 지운다.
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-feed1213.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      SITE: creme
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply
+        run: |
+          for i in 1 2 3 4 5; do
+            curl -fsSL -o /tmp/feed1213.py "https://raw.githubusercontent.com/6vividmk-ui/6vividmk-ui.github.io/feed1213/feed1213.py?$RANDOM$RANDOM" && break
+            sleep 4
+          done
+          ls -l /tmp/feed1213.py
+          python3 -u /tmp/feed1213.py --root . --site "$SITE"
+      - name: commit
+        run: |
+          git config user.name "vivid-admin"
+          git config user.email "vivid-admin@users.noreply.github.com"
+          rm -f .github/workflows/sync-feed1213.yml
+          rmdir --ignore-fail-on-non-empty .github/workflows .github 2>/dev/null || true
+          git add -A
+          git commit -m "Data: 피드에서 삭제 10건(504735,504619,504617,504546,504543,504541,504538,504535,504533,504525) 제거 + 유입경로 통계 보강(구글·링크트리·링크플라이·인스타 계정별·비율)"
+          git push
