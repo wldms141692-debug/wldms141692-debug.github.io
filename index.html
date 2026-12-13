@@ -6498,7 +6498,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
   var STAT_SRC_ORDER = ['src_insta', 'src_kakao', 'src_naver', 'src_google', 'src_linktree', 'src_linkfly', 'src_direct', 'src_etc'];
   var STAT_SRC_LABELS = { src_insta:'인스타그램', src_kakao:'카카오톡', src_naver:'네이버', src_google:'구글',
                           src_linktree:'링크트리', src_linkfly:'링크플라이', src_direct:'직접·링크', src_etc:'기타' };
-  var STAT_SRC_NOTE = '인스타 계정별로 보려면 계정마다 프로필 링크 주소 뒤에 ?from=계정이름 을 붙여 주세요. 예: vividmk.shop/?from=ohharinroom (이름표가 없으면 인스타그램으로만 쌓입니다)';
+  var STAT_SRC_NOTE = '인스타 계정별로 보려면 계정마다 프로필 링크 주소 뒤에 ?from=계정이름 을 붙여 주세요. 예: ' + (location.hostname || '') + '/?from=ohharinroom (이름표가 없으면 인스타그램으로만 쌓입니다)';
   var STAT_LOC_ORDER = ['loc_seoul','loc_busan','loc_daegu','loc_incheon','loc_gwangju','loc_daejeon','loc_ulsan','loc_sejong',
                         'loc_gyeonggi','loc_gangwon','loc_chungbuk','loc_chungnam','loc_jeonbuk','loc_jeonnam',
                         'loc_gyeongbuk','loc_gyeongnam','loc_jeju','loc_kr_etc','loc_abroad'];
