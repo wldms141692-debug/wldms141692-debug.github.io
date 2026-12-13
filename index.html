@@ -646,8 +646,6 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
 .topnote .tn-dot{width:4px;height:4px;border-radius:50%;background:var(--kakao-bg);flex:none}
 .topnote .tn-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:74vw;font-weight:300}
 .topnote .tn-a{flex:none;color:var(--kakao-bg);font-weight:700;font-size:10px;letter-spacing:.08em}
-/* 2026-12-13: 320px대 소형 화면에서 새 공지 문구가 '…'로 잘리지 않게 */
-@media(max-width:340px){.topnote{padding:0 8px;gap:6px;font-size:9.5px;letter-spacing:0}}
 .catmenu{display:flex;gap:20px;justify-content:center;align-items:center;padding:13px 16px;background:#fff;
   border-bottom:1px solid var(--line-soft);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .catmenu::-webkit-scrollbar{display:none}
@@ -886,6 +884,8 @@ html{background:var(--bg)}
 
 /* ---------------- top note / header ---------------- */
 .topnote{background:#2A211A;color:#FBF6EE;letter-spacing:.08em;font-size:10px}
+/* 2026-12-13: 320px대 소형 화면에서 새 공지 문구가 '…'로 잘리지 않게 */
+@media(max-width:340px){.topnote{padding:0 8px;gap:6px;font-size:9.5px;letter-spacing:0}}
 .topnote .tn-dot{background:#E7C9A9}
 .topnote .tn-a{color:#E7C9A9;letter-spacing:.1em}
 .hdr{background:rgba(251,246,238,.92);border-bottom:1px solid var(--line);height:var(--hdr);padding:0 12px;
