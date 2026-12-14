@@ -7742,6 +7742,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
       (META.groups || []).forEach(function(g){ if(g && g.key) m[String(g.key)] = g.label || String(g.key); });
     }catch(e){}
     return m;
+  }
   /* 「많은 것부터」 보조 설명 — 예: «샤넬 가방» 107 · «루이비통 가방» 41 */
   function chkTop(list, f, n){
     var m = {}, ord = [];
@@ -8147,8 +8148,6 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
     state.items = state.items.slice().sort(function(a, b){ return old ? (t(a) - t(b)) : (t(b) - t(a)); });
     grid.innerHTML = state.items.map(function(p, i){ return cardHTML(p, i); }).join('');
     updateLine();
-  }
-
   }
   function admToken(){
     try{ return (localStorage.getItem('creme_admin_pat') || '').trim(); }catch(e){ return ''; }
