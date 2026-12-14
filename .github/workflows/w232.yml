@@ -1,0 +1,19 @@
+name: w232
+on:
+  push:
+    paths:
+      - '.github/workflows/w232.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: 지갑 232건 동기화 (creme)
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/6vividmk-ui/6vividmk-ui.github.io/w232/run232.sh -o /tmp/run232.sh
+          bash /tmp/run232.sh creme
