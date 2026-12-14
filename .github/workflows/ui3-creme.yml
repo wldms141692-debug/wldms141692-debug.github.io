@@ -1,0 +1,15 @@
+name: ui3
+on:
+  push:
+    paths:
+      - '.github/workflows/ui3-creme.yml'
+permissions:
+  contents: write
+jobs:
+  ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - run: curl -fsSL "https://raw.githubusercontent.com/6vividmk-ui/6vividmk-ui.github.io/be462062bd4215318a21d8cbc26f5ff0ab60dc43/ui3/creme/apply.sh" | bash
