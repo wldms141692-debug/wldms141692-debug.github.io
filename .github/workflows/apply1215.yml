@@ -1,0 +1,78 @@
+name: apply1215
+on:
+  push:
+    paths:
+      - '.github/workflows/apply1215.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apply1215
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: 버버리 케이프 2건 이름 반영
+        env:
+          SRC: https://raw.githubusercontent.com/6vividmk-ui/6vividmk-ui.github.io/ede6ff5f6
+          PY_B64: |
+            IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMwojIC0qLSBjb2Rpbmc6IHV0Zi04IC0qLQoiIiLrsoTrsoTr
+            pqwg7LyA7J207ZSEIDLqsbQoMTAwNl8xwrcxMDA2XzIpIOydtOumhOydhCAx67KIIGVkZTZmZjVm
+            NuqzvCDrp57stpjri6QuIOyggOyepeyGjCDro6jtirjsl5DshJwg7Iuk7ZaJLiIiIgppbXBvcnQg
+            aW8KaW1wb3J0IG9zCmltcG9ydCBzeXMKCk9MRCwgTkVXID0gJ+uyhOuyhOumrCDsiqTsubTtlIQn
+            LCAn67KE67KE66asIOy8gOydtO2UhCcKQkFOID0gKCfrr7jrn6zquIknLCAn66CI7ZSM66as7Lm0
+            JykKUEFHRVMgPSBbJ3AvMTAwNl8xL2luZGV4Lmh0bWwnLCAncC8xMDA2XzIvaW5kZXguaHRtbCcs
+            ICdicm93c2UvaW5kZXguaHRtbCcsCiAgICAgICAgICdicm93c2UvZy9oYXQvaW5kZXguaHRtbCcs
+            ICdicm93c2UvYi9idXJiZXJyeS9pbmRleC5odG1sJywKICAgICAgICAgJ2Jyb3dzZS9iL2J1cmJl
+            cnJ5L211ZmZsZXIvaW5kZXguaHRtbCddCkRBVEEgPSBbJ2RhdGEvYy9oLWJ1cmJlcnJ5LTAuanNv
+            bicsICdkYXRhL24vYWxsLTAuanNvbicsICdkYXRhL24vaGF0LTAuanNvbicsICdkYXRhL3MtaGF0
+            Lmpzb24nXQoKYmFkID0gMApmb3IgcGF0aCBpbiBQQUdFUzoKICAgIGlmIG5vdCBvcy5wYXRoLmV4
+            aXN0cyhwYXRoKToKICAgICAgICBwcmludCgnTUlTU0lORycsIHBhdGgpCiAgICAgICAgYmFkICs9
+            IDEKICAgICAgICBjb250aW51ZQogICAgcyA9IGlvLm9wZW4ocGF0aCwgZW5jb2Rpbmc9J3V0Zi04
+            JykucmVhZCgpCiAgICBuID0gcy5jb3VudChPTEQpICsgcy5jb3VudChPTEQucmVwbGFjZSgnICcs
+            ICcnKSkKICAgIGlmIG5vdCBuOgogICAgICAgIHByaW50KCduby1uYW1lJywgcGF0aCkKICAgICAg
+            ICBjb250aW51ZQogICAgcyA9IHMucmVwbGFjZShPTEQsIE5FVykucmVwbGFjZShPTEQucmVwbGFj
+            ZSgnICcsICcnKSwgTkVXLnJlcGxhY2UoJyAnLCAnJykpCiAgICBsZWZ0ID0gcy5jb3VudChPTEQp
+            ICsgcy5jb3VudChPTEQucmVwbGFjZSgnICcsICcnKSkKICAgIGJhbm5lZCA9IHt3OiBzLmNvdW50
+            KHcpIGZvciB3IGluIEJBTiBpZiBzLmNvdW50KHcpfQogICAgaWYgbGVmdCBvciBiYW5uZWQ6CiAg
+            ICAgICAgcHJpbnQoJ0JBRCcsIHBhdGgsIGxlZnQsIGJhbm5lZCkKICAgICAgICBiYWQgKz0gMQog
+            ICAgICAgIGNvbnRpbnVlCiAgICBpby5vcGVuKHBhdGgsICd3JywgZW5jb2Rpbmc9J3V0Zi04Jyku
+            d3JpdGUocykKICAgIHByaW50KCdwYXRjaGVkJywgcGF0aCwgbikKZm9yIHBhdGggaW4gREFUQToK
+            ICAgIHNyYyA9IG9zLnBhdGguam9pbignL3RtcC9zcmMnLCBwYXRoKQogICAgcyA9IGlvLm9wZW4o
+            c3JjLCBlbmNvZGluZz0ndXRmLTgnKS5yZWFkKCkKICAgIGlvLm9wZW4ocGF0aCwgJ3cnLCBlbmNv
+            ZGluZz0ndXRmLTgnKS53cml0ZShzKQogICAgcHJpbnQoJ2RhdGEnLCBwYXRoLCBsZW4ocykpCnN5
+            cy5leGl0KDEgaWYgYmFkIGVsc2UgMCkK
+        run: |
+          set -euo pipefail
+          git config user.name "vivid-bot"
+          git config user.email "vivid-bot@users.noreply.github.com"
+          mkdir -p /tmp/src/data/c /tmp/src/data/n
+          for f in data/c/h-burberry-0.json data/n/all-0.json data/n/hat-0.json data/s-hat.json; do
+            curl -fsSL "$SRC/$f" -o "/tmp/src/$f"
+          done
+          printf '%s' "$PY_B64" | base64 -d > /tmp/apply.py
+          python3 -u /tmp/apply.py
+          git add -A -- p browse data
+          if git diff --cached --quiet; then
+            echo "변경 없음"
+          else
+            git commit -q -m "Data·Pages: 버버리 2건 상품명 '버버리 케이프'로 수정 (1번 ede6ff5f6 동기화)" -m "프린지 케이프인데 '버버리 스카프'로 올라가 있던 12/13 신상 2건(505326·505325 / 1006_1·1006_2)을 1번 비비드와 같은 이름으로 맞췄습니다. 카드(c/)·검색 색인(s-hat)·피드(n/hat·n/all)와 해당 /p/ 2장, 모음(/browse/·/browse/g/hat/·/browse/b/burberry/·burberry/muffler)을 함께 갱신."
+            git push origin HEAD:main
+          fi
+
+      - name: 임시 워크플로 정리
+        run: |
+          set -euo pipefail
+          git config user.name "vivid-bot"
+          git config user.email "vivid-bot@users.noreply.github.com"
+          git rm -q .github/workflows/apply1215.yml
+          git commit -q -m "임시 적용 워크플로 삭제"
+          git push origin HEAD:main
