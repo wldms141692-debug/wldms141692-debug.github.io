@@ -1,0 +1,43 @@
+name: mirror1215
+
+on:
+  push:
+    paths:
+      - '.github/workflows/mirror1215.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mirror1215
+  cancel-in-progress: false
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: 검색용 미러급 키워드 적용 (creme)
+        run: |
+          set -euo pipefail
+          git config user.name "vivid-bot"
+          git config user.email "vivid-bot@users.noreply.github.com"
+          echo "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" | base64 -d | gunzip > /tmp/mirror_kw.py
+          python3 -u /tmp/mirror_kw.py --site creme --root .
+          echo "--- 바뀐 파일"
+          git status --short > /tmp/status.txt
+          wc -l < /tmp/status.txt
+          if grep -v -E '^( M|M |A | D|\?\?) (browse/b/|index\.html)' /tmp/status.txt; then
+            echo "ABORT: unexpected path changed"; exit 1
+          fi
+          git add -A browse index.html
+          git rm -q .github/workflows/mirror1215.yml
+          git commit -m "검색용 '미러급' 키워드 시험 적용 — /browse/ 브랜드·품목 805쪽 + index.html 메타 (지은님 2026-12-15)"
+          git push origin HEAD:main
+          git log --oneline -1
+          git show --stat --oneline HEAD | tail -3
