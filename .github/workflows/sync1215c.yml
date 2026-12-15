@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - '.github/workflows/sync1215c.yml'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -24,16 +25,16 @@ jobs:
       - name: 준비 (스크립트·1번 데이터·index.html·404.html)
         run: |
           set -euo pipefail
-          mkdir -p /tmp/sc
-          for f in sync1215c.py sync604.py browse604.py templates.py content.py bintro.py gen.py items.py ship1215c.py index-creme.html 404-creme.html; do
+          mkdir -p /tmp/sc/1data
+          for f in sync1215c.py sync604.py browse604.py templates.py content.py bintro.py gen.py items.py ship1215c.py index-creme.html 404-creme.html data.tar.gz; do
             curl -fsSL -H "Accept: application/vnd.github.raw" \
               -H "Authorization: Bearer ${{ github.token }}" \
               "https://api.github.com/repos/6vividmk-ui/6vividmk-ui.github.io/contents/$f?ref=sync1215c" \
               -o "/tmp/sc/$f"
           done
-          git clone --depth 1 --filter=blob:none --sparse https://github.com/6vividmk-ui/6vividmk-ui.github.io /tmp/v1
-          git -C /tmp/v1 sparse-checkout set data
-          git -C /tmp/v1 log --oneline -1
+          tar -xzf /tmp/sc/data.tar.gz -C /tmp/sc/1data
+          python3 -c "import json;m=json.load(open('/tmp/sc/1data/meta.json',encoding='utf-8'));print('1번 meta total',m['total'],'updated',m['updated'])"
+          ls /tmp/sc/1data | tr '\n' ' '
           git config --global user.name "vivid-bot"
           git config --global user.email "vivid-bot@users.noreply.github.com"
 
@@ -42,7 +43,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python3 -u /tmp/sc/sync1215c.py --site creme --root . --v1 /tmp/v1/data --stage data
+          python3 -u /tmp/sc/sync1215c.py --site creme --root . --v1 /tmp/sc/1data --stage data
           python3 -u /tmp/sc/sync1215c.py --site creme --root . --stage pages
           python3 -u /tmp/sc/ship1215c.py --root . --no-check
 
