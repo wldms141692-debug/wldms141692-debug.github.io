@@ -1,4 +1,5 @@
 name: sync1216
+# v2: 점검 스크립트(사이트맵 p URL·lastmod) 수정판
 
 on:
   push:
@@ -30,7 +31,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/sc
-          curl -fsSL "https://raw.githubusercontent.com/6vividmk-ui/6vividmk-ui.github.io/sync1216/sync1216.tar.gz" -o /tmp/s.tgz
+          curl -fsSL "https://raw.githubusercontent.com/6vividmk-ui/6vividmk-ui.github.io/sync1216/sync1216v2.tar.gz" -o /tmp/s.tgz
           tar -xzf /tmp/s.tgz -C /tmp/sc
           ls /tmp/sc | tr '\n' ' '; echo
           python3 -c "import json;m=json.load(open('/tmp/sc/1data/meta.json',encoding='utf-8'));print('1번 meta total',m['total'],'updated',m['updated'])"
