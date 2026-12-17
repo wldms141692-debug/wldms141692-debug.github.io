@@ -1,0 +1,112 @@
+name: sync1217
+# 12-17 개선 1·2번: 검색 결과 가방 사이즈 빈칸 채우기 + 상세 연관상품에서 지운 상품 제외
+# 이 파일을 올리면 한 번 돌고, 커밋할 때 자기 자신을 지운다.
+
+on:
+  push:
+    paths:
+      - '.github/workflows/sync1217.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync1217
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: 적용 (_s 사이즈 표 + 연관상품 지운 상품 제외)
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import glob, json, os
+          print('이전 HEAD', os.popen('git rev-parse HEAD').read().strip())
+          changed, gained = [], 0
+          for path in sorted(glob.glob('data/c/*.json')):
+              name = os.path.basename(path)
+              tpath = os.path.join('data/t', name)
+              if not os.path.exists(tpath):
+                  continue
+              with open(path, encoding='utf-8') as f:
+                  rows = json.load(f) or []
+              sizes = {}
+              for p in rows:
+                  if p.get('i') and p.get('z'):
+                      sizes[p['i']] = p['z']
+              with open(tpath, encoding='utf-8') as f:
+                  cur = json.load(f)
+              old = cur.get('_s') if isinstance(cur.get('_s'), dict) else {}
+              if old == sizes:
+                  continue
+              out = dict(cur)
+              out['_s'] = sizes
+              with open(tpath, 'w', encoding='utf-8') as f:
+                  json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
+              gained += len([k for k in sizes if k not in old])
+              changed.append((name, len(old), len(sizes)))
+          print('data/t 바뀐 파일', len(changed), '새로 채운 사이즈', gained)
+          for c in changed:
+              print('  ', c)
+
+          with open('index.html', encoding='utf-8') as f:
+              src = f.read()
+          old_line = '        if(seen[o.i]) return;\n'
+          new_line = ('        /* 2026-12-17 개선 #2: 지은님이 지운 상품은 연관상품에서 빼고 다음 정상 상품으로 채운다. */\n'
+                      '        if(isDeleted(o)) return;\n')
+          if 'if(isDeleted(o)) return;' in src:
+              print('index.html 이미 반영됨')
+          else:
+              n = src.count(old_line)
+              assert n == 1, 'anchor count %d' % n
+              with open('index.html', 'w', encoding='utf-8') as f:
+                  f.write(src.replace(old_line, new_line))
+              print('index.html 반영 완료')
+          PY
+          git status --porcelain
+
+      - name: 가드 (data/t·index.html 외 변경 없음)
+        run: |
+          set -euo pipefail
+          bad=$(git status --porcelain | awk '{print $NF}' | grep -v '^$' | grep -v -E '^(data/t/[^/]+\.json|index\.html)$' || true)
+          if [ -n "$bad" ]; then echo "BAD: $bad"; exit 1; fi
+          echo "가드 통과"
+
+      - name: 커밋·푸시 (워크플로 파일도 함께 삭제)
+        run: |
+          set -euo pipefail
+          git config user.name "vivid-bot"
+          git config user.email "vivid-bot@users.noreply.github.com"
+          git rm -q .github/workflows/sync1217.yml
+          git add -A data/t index.html
+          if git diff --cached --quiet; then
+            echo '바뀐 내용 없음'
+          else
+            git commit -q -m "Data/UI: 검색 결과 가방 사이즈 빈칸 채움 + 상세 연관상품에서 지운 상품 제외 (12-17 개선 1·2번)"
+          fi
+          git push origin HEAD:main
+          echo "최종 HEAD $(git rev-parse HEAD)"
+          git log --oneline -3
+
+      - name: Pages 빌드 확인
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sleep 20
+          for i in $(seq 1 40); do
+            s=$(curl -s -H "Authorization: Bearer $GITHUB_TOKEN" \
+              "https://api.github.com/repos/${{ github.repository }}/pages/builds/latest" \
+              | python3 -c "import sys,json;print(json.load(sys.stdin).get('status','?'))")
+            echo "pages: $s"
+            [ "$s" = "built" ] && break
+            sleep 15
+          done
