@@ -30,10 +30,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/sc
-          curl -fsSL --retry 4 --retry-delay 2 \
-            "https://raw.githubusercontent.com/6vividmk-ui/6vividmk-ui.github.io/sync1217d/sync1217d.tar.gz" \
-            -o /tmp/s.tgz
+          curl -fsSL --retry 4 --retry-delay 2 -H "Cache-Control: no-cache" \
+            "https://raw.githubusercontent.com/6vividmk-ui/6vividmk-ui.github.io/8db53f034a6bde49e0779ccaf5f481cbb730d6f5/sync1217d.tar.gz" -o /tmp/s.tgz
           tar -xzf /tmp/s.tgz -C /tmp/sc
+          tar -tzf /tmp/s.tgz | grep -q 'sc/snap.py' || { echo 'payload 에 snap.py 없음 — payload 갱신 필요'; exit 1; }
           ls /tmp/sc | tr '\n' ' '; echo
           python3 -c "import json;m=json.load(open('/tmp/sc/1data/data/meta.json',encoding='utf-8'));print('1번 meta total',m['total'],'updated',m['updated'])"
           git config --global user.name "vivid-bot"
@@ -121,5 +121,3 @@ jobs:
             sleep 20
           done
           echo "최종 HEAD $(git rev-parse HEAD)"
-
-# rev2: 1번 payload(sync1217d.tar.gz) 갱신 후 재실행
