@@ -6790,6 +6790,7 @@ body.promo-open .mbar{display:none}
         if(o.b !== p.b || o.c !== p.c) return;
         /* 2026-12-17 개선 #2: 지은님이 지운 상품은 연관상품에서 빼고 다음 정상 상품으로 채운다. */
         if(isDeleted(o)) return;
+        if(seen[o.i]) return;
         seen[o.i] = 1; relItems.push(o);
       });
     }
