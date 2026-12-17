@@ -1,0 +1,81 @@
+name: sync1217b
+# 보완: 연관상품 add() 에서 중복 방지 줄(if(seen[o.i]) return;)이 빠진 것을 되살린다.
+
+on:
+  push:
+    paths:
+      - '.github/workflows/sync1217b.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync1217b
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: 적용 (seen 중복 방지 줄 복구)
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          print('이전 HEAD', os.popen('git rev-parse HEAD').read().strip())
+          with open('index.html', encoding='utf-8') as f:
+              src = f.read()
+          old = ('        /* 2026-12-17 개선 #2: 지은님이 지운 상품은 연관상품에서 빼고 다음 정상 상품으로 채운다. */\n'
+                 '        if(isDeleted(o)) return;\n')
+          new = old + '        if(seen[o.i]) return;\n'
+          if src.count(old) == 1 and 'if(seen[o.i]) return;' not in src:
+              with open('index.html', 'w', encoding='utf-8') as f:
+                  f.write(src.replace(old, new))
+              print('seen 줄 복구 완료')
+          elif 'if(seen[o.i]) return;' in src:
+              print('이미 있음')
+          else:
+              raise SystemExit('anchor count %d' % src.count(old))
+          PY
+          git status --porcelain
+
+      - name: 가드 (index.html 외 변경 없음)
+        run: |
+          set -euo pipefail
+          bad=$(git status --porcelain | awk '{print $NF}' | grep -v '^$' | grep -v -E '^index\.html$' || true)
+          if [ -n "$bad" ]; then echo "BAD: $bad"; exit 1; fi
+          echo "가드 통과"
+
+      - name: 커밋·푸시 (워크플로 파일도 함께 삭제)
+        run: |
+          set -euo pipefail
+          git config user.name "vivid-bot"
+          git config user.email "vivid-bot@users.noreply.github.com"
+          git rm -q .github/workflows/sync1217b.yml
+          git add index.html
+          if git diff --cached --quiet; then echo '바뀐 내용 없음'; else
+            git commit -q -m "UI: 연관상품 add() 중복 방지 줄(seen) 복구 (12-17 개선 2번 보완)"
+          fi
+          git push origin HEAD:main
+          echo "최종 HEAD $(git rev-parse HEAD)"
+
+      - name: Pages 빌드 확인
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sleep 20
+          for i in $(seq 1 40); do
+            s=$(curl -s -H "Authorization: Bearer $GITHUB_TOKEN" \
+              "https://api.github.com/repos/${{ github.repository }}/pages/builds/latest" \
+              | python3 -c "import sys,json;print(json.load(sys.stdin).get('status','?'))")
+            echo "pages: $s"
+            [ "$s" = "built" ] && break
+            sleep 15
+          done
