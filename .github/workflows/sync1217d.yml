@@ -121,3 +121,5 @@ jobs:
             sleep 20
           done
           echo "최종 HEAD $(git rev-parse HEAD)"
+
+# rev2: 1번 payload(sync1217d.tar.gz) 갱신 후 재실행
