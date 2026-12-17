@@ -1,0 +1,123 @@
+name: sync1217d
+# 1번 비비드 60bc0d550(12/17 신상 59건, 총 33,832건) → 우리 4곳 동기화
+on:
+  push:
+    paths:
+      - '.github/workflows/sync1217d.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync1217d
+  cancel-in-progress: false
+
+env:
+  LAST_MOD: '2026-12-17'
+  SITE: creme
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: 준비 (스크립트·1번 60bc0d550 데이터 스냅숏)
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/sc
+          curl -fsSL --retry 4 --retry-delay 2 \
+            "https://raw.githubusercontent.com/6vividmk-ui/6vividmk-ui.github.io/sync1217d/sync1217d.tar.gz" \
+            -o /tmp/s.tgz
+          tar -xzf /tmp/s.tgz -C /tmp/sc
+          ls /tmp/sc | tr '\n' ' '; echo
+          python3 -c "import json;m=json.load(open('/tmp/sc/1data/data/meta.json',encoding='utf-8'));print('1번 meta total',m['total'],'updated',m['updated'])"
+          git config --global user.name "vivid-bot"
+          git config --global user.email "vivid-bot@users.noreply.github.com"
+          echo "이전 HEAD $(git rev-parse HEAD)"
+
+      - name: 보존 스냅숏 (BELLUCE 메타·정적 파일)
+        run: python3 -u /tmp/sc/snap.py .
+
+      - name: 데이터 교체 (1번 60bc0d550 85개 파일 · 총 33,832건)
+        run: |
+          set -euo pipefail
+          python3 -u /tmp/sc/sync1216.py --site "$SITE" --root . --v1 /tmp/sc/1data --stage data
+          python3 -u /tmp/sc/verify_data.py . --data-only
+
+      - name: 상품 페이지 (/p/)
+        run: python3 -u /tmp/sc/sync1216.py --site "$SITE" --root . --stage pages
+
+      - name: 모음·품목 페이지·사이트맵
+        run: |
+          set -euo pipefail
+          python3 -u /tmp/sc/sync1216.py --site "$SITE" --root . --stage browse
+          python3 -u /tmp/sc/sync1216.py --site "$SITE" --root . --stage sitemap
+          python3 -u /tmp/sc/sync1216.py --site "$SITE" --root . --stage subbrowse
+
+      - name: /browse/b/ 사진 최상단 배치 + 딥퀄(레플리카|미러급) 패턴 재적용
+        run: |
+          set -euo pipefail
+          python3 -u /tmp/sc/patch_browse_b.py --site "$SITE" --root . --apply --tolerant-exc 6
+          python3 -u /tmp/sc/patch_browse_b2.py --site "$SITE" --root . --apply --no-home
+
+      - name: 브랜드 세부 품목 키워드 + 홈 상품 수 문구
+        run: |
+          set -euo pipefail
+          python3 -u /tmp/sc/kw_brand.py --site "$SITE" --root . --apply
+          python3 -u /tmp/sc/sync1216.py --site "$SITE" --root . --stage home --old-total 33773
+
+      - name: 보존 검증 (BELLUCE 메타·정적 파일·금지어·사이즈 55/66/77)
+        run: python3 -u /tmp/sc/keep_verify.py . "$SITE"
+
+      - name: 가드 (허용 경로 밖 변경 없음)
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import subprocess, sys, collections
+          out = subprocess.run(['git','status','--porcelain'], capture_output=True, text=True).stdout
+          ok_prefix = ('data/', 'p/', 'browse/', 'sitemap')
+          bad, paths = [], []
+          for ln in out.splitlines():
+              if not ln.strip():
+                  continue
+              p = ln[3:].split(' -> ')[-1].strip('"')
+              paths.append(p)
+              if not (p.startswith(ok_prefix) or p in ('index.html', '.github/workflows/sync1217d.yml')):
+                  bad.append(ln)
+          print('변경 경로', len(paths))
+          print(dict(collections.Counter(p.split('/')[0] for p in paths)))
+          if bad:
+              print('BAD PATHS:', bad[:10])
+              sys.exit(1)
+          PY
+
+      - name: 점검 (총건수·/p/ 1:1·사이트맵)
+        run: python3 -u /tmp/sc/ship1217.py --root . --site "$SITE" --check-only
+
+      - name: 커밋·푸시 (묶음) + 임시 워크플로 삭제
+        run: |
+          set -euo pipefail
+          python3 -u /tmp/sc/ship1217.py --root . --site "$SITE" --batch 1500 \
+            --del-workflow .github/workflows/sync1217d.yml
+          echo "HEAD $(git rev-parse HEAD)"
+          git log --oneline -6
+
+      - name: Pages 빌드 확인
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 60); do
+            s=$(curl -s -H "Authorization: Bearer $GITHUB_TOKEN" \
+              "https://api.github.com/repos/${{ github.repository }}/pages/builds/latest" \
+              | python3 -c "import sys,json;print(json.load(sys.stdin).get('status','?'))")
+            echo "pages: $s"
+            [ "$s" = "built" ] && break
+            sleep 20
+          done
+          echo "최종 HEAD $(git rev-parse HEAD)"
