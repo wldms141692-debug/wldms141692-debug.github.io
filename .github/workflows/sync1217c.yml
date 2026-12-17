@@ -1,0 +1,200 @@
+name: sync1217c
+# 1번 비비드 ed361cc2(12-17 개선 1·3번) 동기화 — 데이터 59개 파일 교체 + index.html 패치
+on:
+  push:
+    paths:
+      - '.github/workflows/sync1217c.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync1217c
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: 1번 ed361cc2 데이터 59개 파일 받아 덮기
+        run: |
+          set -euo pipefail
+          echo "이전 HEAD $(git rev-parse HEAD)"
+          BASE="https://raw.githubusercontent.com/6vividmk-ui/6vividmk-ui.github.io/ed361cc25391d711b9bfcdb69b04fcdb25c79dff"
+          for f in data/c/chanel-0.json \
+            data/c/chanel-11.json \
+            data/c/chanel-12.json \
+            data/c/chanel-13.json \
+            data/c/chanel-14.json \
+            data/c/chanel-15.json \
+            data/c/chanel-16.json \
+            data/c/chanel-18.json \
+            data/c/chanel-6.json \
+            data/c/goyard-0.json \
+            data/c/lv-3.json \
+            data/c/prada-1.json \
+            data/c/w-miu-miu-0.json \
+            data/c/w-ysl-0.json \
+            data/c/ysl-2.json \
+            data/n/all-0.json \
+            data/n/all-100.json \
+            data/n/all-101.json \
+            data/n/all-103.json \
+            data/n/all-43.json \
+            data/n/all-60.json \
+            data/n/all-61.json \
+            data/n/all-66.json \
+            data/n/all-67.json \
+            data/n/all-68.json \
+            data/n/all-69.json \
+            data/n/all-76.json \
+            data/n/all-79.json \
+            data/n/all-82.json \
+            data/n/all-86.json \
+            data/n/all-87.json \
+            data/n/all-91.json \
+            data/n/all-95.json \
+            data/n/all-97.json \
+            data/n/all-98.json \
+            data/n/all-99.json \
+            data/n/bag-0.json \
+            data/n/bag-10.json \
+            data/n/bag-13.json \
+            data/n/bag-21.json \
+            data/n/bag-22.json \
+            data/n/bag-24.json \
+            data/n/bag-25.json \
+            data/n/bag-29.json \
+            data/n/bag-31.json \
+            data/n/bag-32.json \
+            data/n/bag-33.json \
+            data/n/bag-35.json \
+            data/n/bag-36.json \
+            data/n/bag-38.json \
+            data/n/bag-40.json \
+            data/n/bag-42.json \
+            data/n/bag-45.json \
+            data/n/clothes-1.json \
+            data/n/wallet-0.json \
+            data/n/wallet-6.json \
+            data/meta.json \
+            data/nx.json \
+            data/s-wallet.json; do
+            curl -fsSL --retry 4 --retry-delay 2 "$BASE/$f" -o "$f"
+          done
+          echo "받은 파일 $(echo data/c/chanel-0.json \
+            data/c/chanel-11.json \
+            data/c/chanel-12.json \
+            data/c/chanel-13.json \
+            data/c/chanel-14.json \
+            data/c/chanel-15.json \
+            data/c/chanel-16.json \
+            data/c/chanel-18.json \
+            data/c/chanel-6.json \
+            data/c/goyard-0.json \
+            data/c/lv-3.json \
+            data/c/prada-1.json \
+            data/c/w-miu-miu-0.json \
+            data/c/w-ysl-0.json \
+            data/c/ysl-2.json \
+            data/n/all-0.json \
+            data/n/all-100.json \
+            data/n/all-101.json \
+            data/n/all-103.json \
+            data/n/all-43.json \
+            data/n/all-60.json \
+            data/n/all-61.json \
+            data/n/all-66.json \
+            data/n/all-67.json \
+            data/n/all-68.json \
+            data/n/all-69.json \
+            data/n/all-76.json \
+            data/n/all-79.json \
+            data/n/all-82.json \
+            data/n/all-86.json \
+            data/n/all-87.json \
+            data/n/all-91.json \
+            data/n/all-95.json \
+            data/n/all-97.json \
+            data/n/all-98.json \
+            data/n/all-99.json \
+            data/n/bag-0.json \
+            data/n/bag-10.json \
+            data/n/bag-13.json \
+            data/n/bag-21.json \
+            data/n/bag-22.json \
+            data/n/bag-24.json \
+            data/n/bag-25.json \
+            data/n/bag-29.json \
+            data/n/bag-31.json \
+            data/n/bag-32.json \
+            data/n/bag-33.json \
+            data/n/bag-35.json \
+            data/n/bag-36.json \
+            data/n/bag-38.json \
+            data/n/bag-40.json \
+            data/n/bag-42.json \
+            data/n/bag-45.json \
+            data/n/clothes-1.json \
+            data/n/wallet-0.json \
+            data/n/wallet-6.json \
+            data/meta.json \
+            data/nx.json \
+            data/s-wallet.json | wc -w)개"
+
+      - name: 데이터 검증 (33,773 · 삭제 잔여 0)
+        run: |
+          set -euo pipefail
+          echo 'aW1wb3J0IGdsb2IsIGpzb24KbSA9IGpzb24ubG9hZChvcGVuKCdkYXRhL21ldGEuanNvbicpKQphc3NlcnQgbVsndG90YWwnXSA9PSAzMzc3MywgbVsndG90YWwnXQpzID0gc3VtKGdbJ2NvdW50J10gZm9yIGcgaW4gbVsnZ3JvdXBzJ10pCmFzc2VydCBzID09IDMzNzczLCBzCmRlbGUgPSBzZXQobWFwKHN0ciwganNvbi5sb2FkKG9wZW4oJ2RhdGEvZGVsZXRlZC1pZHMuanNvbicpKVsnaWRzJ10pKQpiYWQgPSAwCmZvciBmIGluIGdsb2IuZ2xvYignZGF0YS9uLyouanNvbicpICsgZ2xvYi5nbG9iKCdkYXRhL2MvKi5qc29uJyk6CiAgICByb3dzID0ganNvbi5sb2FkKG9wZW4oZikpCiAgICBpZiBpc2luc3RhbmNlKHJvd3MsIGRpY3QpOgogICAgICAgIHJvd3MgPSByb3dzLmdldCgnaXRlbXMnKSBvciByb3dzLmdldCgncm93cycpIG9yIFtdCiAgICBiYWQgKz0gc3VtKDEgZm9yIHIgaW4gcm93cyBpZiBpc2luc3RhbmNlKHIsIGRpY3QpIGFuZCBzdHIoci5nZXQoJ2knKSkgaW4gZGVsZSkKYXNzZXJ0IGJhZCA9PSAwLCBiYWQKdyA9IGpzb24ubG9hZChvcGVuKCdkYXRhL3Mtd2FsbGV0Lmpzb24nKSkKYXNzZXJ0IGlzaW5zdGFuY2UodywgbGlzdCkgYW5kIGxlbih3KSA9PSAyMjA5LCBsZW4odykKYmFkdyA9IHN1bSgxIGZvciByIGluIHcgaWYgc3RyKHJbM10pIGluIGRlbGUpCmFzc2VydCBiYWR3ID09IDAsIGJhZHcKcHJpbnQoJ+qygOymnSDthrXqs7w6IHRvdGFsJywgbVsndG90YWwnXSwgJ2dyb3VwcycsIHMsICdkZWxldGVkX3Jvd3MnLCBiYWQsICd3YWxsZXQnLCBsZW4odykpCg==' | base64 -d > /tmp/verify.py
+          python3 /tmp/verify.py
+
+      - name: index.html 패치 (개선 1·3번)
+        run: |
+          set -euo pipefail
+          echo 'IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMwojIC0qLSBjb2Rpbmc6IHV0Zi04IC0qLQoiIiIx67KIIOu5hOu5hOuTnCBlZDM2MWNjMigxMi0xNyDqsJzshKAgMcK3M+uyiCkgaW5kZXguaHRtbCDrs4Dqsr3rtoTsnYQg7Jqw66asIOyCrOydtO2KuCBpbmRleC5odG1sIOyXkCDsoIHsmqntlZzri6QuCuyCrOyaqTogcHl0aG9uMyBzaXRlX3BhdGNoLnB5IDxjcmVtZXxtdXNldW18c2FibGV8YXVyYT4K7YWM66eI67OEIOywqOydtOuKlCAucmVjLWNhcmQgLm5vIOyDieyDgeunjCDri6TrpbTqsowg7KSA64ukKOqwgSDsgqzsnbTtirggLm5tIOyDieyXkCDrp57stqQpLgoiIiIKaW1wb3J0IHN5cwoKTk9fQ09MT1IgPSB7CiAgICAnY3JlbWUnOiAnIzlhOWE5YScsCiAgICAnbXVzZXVtJzogJyM5QzlDOUMnLAogICAgJ3NhYmxlJzogJyM4Rjg4N0EnLAogICAgJ2F1cmEnOiAnIzhFODg3QycsCn0KCkVESVRTID0gWwogICAgKAogICAgICAgICIgIC5zZWFzb24gLmNoaXAuaG9saWRheS1jaGlwIC5ob2wtd29yZCwuc2Vhc29uIC5jaGlwLmhvbGlkYXktY2hpcCAuaG4tY2F0e2Rpc3BsYXk6bm9uZX1cbiIsCiAgICAgICAgIiAgLnNlYXNvbiAuY2hpcC5ob2xpZGF5LWNoaXAgLmhvbC10eHR7ZGlzcGxheTpub25lfVxuIgogICAgICAgICIgIC5zZWFzb24gLmNoaXAuaG9saWRheS1jaGlwIC5ob2wtdHh0LXNob3J0e2Rpc3BsYXk6aW5saW5lfVxuIgogICAgICAgICIgIC5zZWFzb24gLmNoaXAuaG9saWRheS1jaGlwIC5obi1jYXR7ZGlzcGxheTpub25lfVxuIiwKICAgICksCiAgICAoCiAgICAgICAgIi5jaGlwLmhvbGlkYXktY2hpcHtiYWNrZ3JvdW5kOiMxMjE2MUI7Ym9yZGVyLWNvbG9yOnJnYmEoMjAxLDE2OSwxMTAsLjYyKTtjb2xvcjojRjBFMkM0fVxuIiwKICAgICAgICAiLmNoaXAuaG9saWRheS1jaGlwe2JhY2tncm91bmQ6IzEyMTYxQjtib3JkZXItY29sb3I6cmdiYSgyMDEsMTY5LDExMCwuNjIpO2NvbG9yOiNGMEUyQzR9XG4iCiAgICAgICAgIi8qIDIwMjYtMTItMTcg6rCc7ISgICMxOiBmbGV4IOy5uCDsgqzsnbQg6rO167Cx7J20IOyCrOudvOyguCAnMTIvMjXtmYDrpqzrjbDsnbQxMCUg7ZWg7J24J+yymOufvCDrtpnrjZgg6rKD7J2EIO2VnCDrjanslrTrpqwg6riA7J6Q66GcIOycoOyngCAqL1xuIgogICAgICAgICIuY2hpcC5ob2xpZGF5LWNoaXAgLmhvbC10eHQtc2hvcnR7ZGlzcGxheTpub25lfVxuIiwKICAgICksCiAgICAoCiAgICAgICAgIi50b3Bub3RlIC50bi10LnRuLW91dHtvcGFjaXR5OjA7dHJhbnNmb3JtOnRyYW5zbGF0ZVkoLTNweCl9XG4iLAogICAgICAgICIvKiAyMDI2LTEyLTE3IOqwnOyEoCAjMTog7IOB64uoIOudoCDrrLjqtazqsIAg67CU64CUIOuVjCDquIDsnpDqsIAg67mE7Ja0IOuztOydtOuNmCDsoITtmZgg6rO167Cx7J2EIOyXhuyVpOuLpC5cbiIKICAgICAgICAiICAg6riA7J6Q64qUIOuovOyggCDrsJTqvrjqs6Ao67mIIOyInOqwhCAwKSDsgrTsp50g65ag7Jik66W066mwIOuwneyVhOyngOq4sOunjCDtlZzri6QuICovXG4iCiAgICAgICAgIi50b3Bub3RlIC50bi10LnRuLWlue2FuaW1hdGlvbjp0bkluIC4yNnMgZWFzZX1cbiIKICAgICAgICAiQGtleWZyYW1lcyB0bklue2Zyb217b3BhY2l0eTouNTU7dHJhbnNmb3JtOnRyYW5zbGF0ZVkoMnB4KX10b3tvcGFjaXR5OjE7dHJhbnNmb3JtOm5vbmV9fVxuIiwKICAgICksCiAgICAoCiAgICAgICAgJzxzcGFuIGNsYXNzPSJnaWZ0IiBhcmlhLWhpZGRlbj0idHJ1ZSI+8J+OgTwvc3Bhbj4xMi8yNSA8c3BhbiBjbGFzcz0iaG9sLXdvcmQiPu2ZgOumrOuNsOydtCA8L3NwYW4+MTAlIO2VoOyduDxzcGFuIGNsYXNzPSJobiI+JywKICAgICAgICAnPHNwYW4gY2xhc3M9ImdpZnQiIGFyaWEtaGlkZGVuPSJ0cnVlIj7wn46BPC9zcGFuPjxzcGFuIGNsYXNzPSJob2wtdHh0Ij4xMi8yNSDtmYDrpqzrjbDsnbQgMTAlIO2VoOyduDwvc3Bhbj48c3BhbiBjbGFzcz0iaG9sLXR4dC1zaG9ydCI+MTIvMjUgMTAlIO2VoOyduDwvc3Bhbj48c3BhbiBjbGFzcz0iaG4iPicsCiAgICApLAogICAgKAogICAgICAgICIgICAgICB0LmNsYXNzTGlzdC5hZGQoJ3RuLW91dCcpO1xuIgogICAgICAgICIgICAgICBzZXRUaW1lb3V0KGZ1bmN0aW9uKCl7IHQudGV4dENvbnRlbnQgPSBvbiA/IHNlY29uZCA6IGZpcnN0OyB0LmNsYXNzTGlzdC5yZW1vdmUoJ3RuLW91dCcpOyB9LCAyMzApO1xuIiwKICAgICAgICAiICAgICAgLyogMjAyNi0xMi0xNyDqsJzshKAgIzE6IOq4gOyekOulvCDrqLzsoIAg67CU6r68IOuSpCDrsJ3slYTsp4DquLDrp4wg7ZW07IScLCDrsJTrgIzripQg7Iic6rCEIOu5hOyWtCDrs7TsnbTsp4Ag7JWK64qU64ukICovXG4iCiAgICAgICAgIiAgICAgIHQudGV4dENvbnRlbnQgPSBvbiA/IHNlY29uZCA6IGZpcnN0O1xuIgogICAgICAgICIgICAgICB0LmNsYXNzTGlzdC5yZW1vdmUoJ3RuLWluJyk7XG4iCiAgICAgICAgIiAgICAgIHZvaWQgdC5vZmZzZXRXaWR0aDtcbiIKICAgICAgICAiICAgICAgdC5jbGFzc0xpc3QuYWRkKCd0bi1pbicpO1xuIiwKICAgICksCiAgICAoCiAgICAgICAgIiAgICAgICAgJzxzcGFuIGNsYXNzPVwibm1cIj4nK2VzYyhyLm4gfHwgJycpKyc8L3NwYW4+PC9idXR0b24+JztcbiIsCiAgICAgICAgIiAgICAgICAgJzxzcGFuIGNsYXNzPVwibm1cIj4nK2VzYyhyLm4gfHwgJycpKyc8L3NwYW4+JytcbiIKICAgICAgICAiICAgICAgICAoci5kID8gJzxzcGFuIGNsYXNzPVwibm9cIj5Oby4nK2VzYyhTdHJpbmcoci5kKSkrJzwvc3Bhbj4nIDogJycpKyc8L2J1dHRvbj4nO1xuIiwKICAgICksCl0KCkFVUkFfQ09VTlQgPSBbCiAgICAoJzxzcGFuIGNsYXNzPSJrIj5FdmVyeWRheSBJY29ucyDigJQgMzMsNzc5IFBpZWNlczwvc3Bhbj4nLAogICAgICc8c3BhbiBjbGFzcz0iayI+RXZlcnlkYXkgSWNvbnMg4oCUIDMzLDc3MyBQaWVjZXM8L3NwYW4+JyksCiAgICAoJzxkaXYgY2xhc3M9ImF1cmEtc3RyaXAiPjxzcGFuPjxiPjMzLDc3OTwvYj4gUElFQ0VTPC9zcGFuPicsCiAgICAgJzxkaXYgY2xhc3M9ImF1cmEtc3RyaXAiPjxzcGFuPjxiPjMzLDc3MzwvYj4gUElFQ0VTPC9zcGFuPicpLApdCgoKZGVmIG1haW4oc2l0ZSwgcGF0aCk6CiAgICBzcmMgPSBvcGVuKHBhdGgsIGVuY29kaW5nPSd1dGYtOCcpLnJlYWQoKQogICAgZm9yIGksIChvbGQsIG5ldykgaW4gZW51bWVyYXRlKEVESVRTLCAxKToKICAgICAgICBuID0gc3JjLmNvdW50KG9sZCkKICAgICAgICBpZiBuICE9IDE6CiAgICAgICAgICAgIHJhaXNlIFN5c3RlbUV4aXQoJ1slc10gZWRpdCAlZCBhbmNob3IgY291bnQgJWQnICUgKHNpdGUsIGksIG4pKQogICAgICAgIHNyYyA9IHNyYy5yZXBsYWNlKG9sZCwgbmV3KQoKICAgIG5tID0gJy5yZWMtY2FyZCAubm17ZGlzcGxheTpibG9jaztmb250LXNpemU6OS41cHg7bGluZS1oZWlnaHQ6MS41O21hcmdpbi10b3A6NnB4OycKICAgIGxpbmVfc3RhcnQgPSBzcmMuaW5kZXgobm0pCiAgICBsaW5lX2VuZCA9IHNyYy5pbmRleCgnXG4nLCBsaW5lX3N0YXJ0KSArIDEKICAgIGlmICcucmVjLWNhcmQgLm5veycgaW4gc3JjOgogICAgICAgIHJhaXNlIFN5c3RlbUV4aXQoJ1slc10gLm5vIGFscmVhZHkgcHJlc2VudCcgJSBzaXRlKQogICAgbm9fcnVsZSA9ICgiLyogMjAyNi0xMi0xNyDqsJzshKAgIzM6IOqwmeydgCDsnbTrpoQg7IOB7ZKI64+EIOq1rOu2hOuQmOqyjCDstZzqt7wg67O4IOyDge2SiCDsubTrk5zsl5Ag7IOB7ZKI67KI7Zi466W8IO2VqOq7mCDsoIHripTri6QgKi9cbiIKICAgICAgICAgICAgICAgIi5yZWMtY2FyZCAubm97ZGlzcGxheTpibG9jazttYXJnaW4tdG9wOjJweDtmb250LXNpemU6OC41cHg7bGluZS1oZWlnaHQ6MS40O2xldHRlci1zcGFjaW5nOi4wNGVtOyIKICAgICAgICAgICAgICAgImNvbG9yOiVzO2ZvbnQtd2VpZ2h0OjQwMDtmb250LXZhcmlhbnQtbnVtZXJpYzp0YWJ1bGFyLW51bXN9XG4iICUgTk9fQ09MT1Jbc2l0ZV0pCiAgICBzcmMgPSBzcmNbOmxpbmVfZW5kXSArIG5vX3J1bGUgKyBzcmNbbGluZV9lbmQ6XQoKICAgIGlmIHNpdGUgPT0gJ2F1cmEnOgogICAgICAgIGZvciBvbGQsIG5ldyBpbiBBVVJBX0NPVU5UOgogICAgICAgICAgICBpZiBzcmMuY291bnQob2xkKSAhPSAxOgogICAgICAgICAgICAgICAgcmFpc2UgU3lzdGVtRXhpdCgnW2F1cmFdIGNvdW50IGFuY2hvciAlcicgJSBvbGRbOjQwXSkKICAgICAgICAgICAgc3JjID0gc3JjLnJlcGxhY2Uob2xkLCBuZXcpCgogICAgb3BlbihwYXRoLCAndycsIGVuY29kaW5nPSd1dGYtOCcpLndyaXRlKHNyYykKICAgIHByaW50KCdpbmRleC5odG1sIO2MqOy5mCDsmYTro4wnKQoKCmlmIF9fbmFtZV9fID09ICdfX21haW5fXyc6CiAgICBtYWluKHN5cy5hcmd2WzFdLCBzeXMuYXJndlsyXSkK' | base64 -d > /tmp/patch.py
+          python3 /tmp/patch.py creme index.html
+          grep -c 'hol-txt' index.html
+          grep -c 'tn-in' index.html
+          grep -c 'rec-card .no' index.html
+
+      - name: 가드 (data/ 와 index.html 외 변경 없음)
+        run: |
+          set -euo pipefail
+          bad=$(git status --porcelain | sed 's/^...//' | grep -v -E '^(data/|index\.html$)' || true)
+          if [ -n "$bad" ]; then echo "BAD: $bad"; exit 1; fi
+          echo "가드 통과"
+          git status --porcelain | wc -l
+
+      - name: 커밋·푸시 (워크플로 파일도 함께 삭제)
+        run: |
+          set -euo pipefail
+          git config user.name "vivid-bot"
+          git config user.email "vivid-bot@users.noreply.github.com"
+          git rm -q .github/workflows/sync1217c.yml
+          git add -A data index.html
+          if git diff --cached --quiet; then echo '바뀐 내용 없음'; else
+            git commit -q -m "Data/UI 12/17: 상단 띠 전환 공백 제거 · 할인 칩 띄어쓰기 · 전체 수량 33,773 통일 · 최근 본 상품 No. 표시"
+          fi
+          git push origin HEAD:main
+          echo "최종 HEAD $(git rev-parse HEAD)"
+
+      - name: Pages 빌드 확인
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sleep 20
+          for i in $(seq 1 40); do
+            s=$(curl -s -H "Authorization: Bearer $GITHUB_TOKEN" \
+              "https://api.github.com/repos/${{ github.repository }}/pages/builds/latest" \
+              | python3 -c "import sys,json;print(json.load(sys.stdin).get('status','?'))")
+            echo "pages: $s"
+            [ "$s" = "built" ] && break
+            sleep 15
+          done
