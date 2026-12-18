@@ -1,0 +1,73 @@
+name: sync1219_rebuild
+# Pages 빌드 재시도용 — 내용 변경 없음. 자기 자신(임시 워크플로)만 지우고 푸시한다.
+on:
+  push:
+    paths:
+      - '.github/workflows/sync1219_rebuild.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync1219_rebuild
+  cancel-in-progress: false
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: 준비
+        run: |
+          set -euo pipefail
+          git config --global user.name "vivid-bot"
+          git config --global user.email "vivid-bot@users.noreply.github.com"
+          echo "이전 HEAD $(git rev-parse HEAD)"
+
+      - name: 가드 (내용은 그대로 — 임시 워크플로만)
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, subprocess, os, hashlib
+          out = subprocess.run(['git', 'status', '--porcelain'], capture_output=True, text=True).stdout
+          print('status', repr(out[:200]))
+          assert out.strip() == '', out
+          total = json.load(open('data/meta.json', encoding='utf-8'))['total']
+          dirs = len([d for d in os.listdir('p') if os.path.isdir(os.path.join('p', d))])
+          print('total', total, 'p dirs', dirs)
+          assert total == dirs == 34024, (total, dirs)
+          assert not os.path.exists('p/1015_2')
+          assert os.path.isfile('p/1076_1/index.html') and os.path.isfile('p/1076_86/index.html')
+          sha = hashlib.sha256(open('index.html', 'rb').read()).hexdigest()
+          print('index sha', sha)
+          PY
+
+      - name: 임시 워크플로 삭제 커밋
+        run: |
+          set -euo pipefail
+          if [ -f .github/workflows/sync1219_rebuild.yml ]; then
+            git rm -q .github/workflows/sync1219_rebuild.yml
+            git commit -m "임시 워크플로 제거 [skip ci]" --no-verify
+            git push origin HEAD:main
+          fi
+          echo "FINAL $(git rev-parse HEAD)"
+
+      - name: Pages 빌드 확인
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 30); do
+            s=$(curl -s -H "Authorization: Bearer $GITHUB_TOKEN" \
+              "https://api.github.com/repos/${{ github.repository }}/pages/builds/latest" \
+              | python3 -c "import sys,json;print(json.load(sys.stdin).get('status','?'))")
+            echo "pages: $s"
+            [ "$s" = "built" ] && break
+            sleep 20
+          done
+          echo "최종 HEAD $(git rev-parse HEAD)"
