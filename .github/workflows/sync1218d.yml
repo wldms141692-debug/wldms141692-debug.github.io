@@ -1,0 +1,148 @@
+name: sync1218d
+# 우리 4곳 /browse/ 중복 지면·칩 정리 (2026-12-18): hermes-2 + HERMES 83 칩 + 옛 중복 6장
+on:
+  push:
+    paths:
+      - '.github/workflows/sync1218d.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync1218d
+  cancel-in-progress: false
+
+env:
+  SITE: creme
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: 준비 (스크립트 gzip+base64 내장)
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/sc
+          echo 'H4sIADXmJGsC/8VZW2/UWBJ+719xJiiyzXS7cyEQWiSrMHQGtFyihNHuKpu13LE7MeO2LR83JFqNlJlhEQORBmaT2TAkKOyE24qVAglDkDL7wP4THtvOf9iq4+Nb3xJ2H7aFSNunqk5Vnaqvqk4f+6RYp26xYlhF3bpOnEVv3rYGc8dI4XiBzNqaYc2VSN2rFobxTa6npyf4adt/+pKcaOzskGLFtW9QvUiCrfv+zhsSPFvyX+y+fxu8e0GCzVWkEwf6Bk4W+gcK/cN5XA82lvy7a6Qn5MAXD5d7SHDnXbCxJ8m5XLC5FDx6EtxaJv7Pzw/u7In+2j3/zgopFFzb9qTgb/eCm+skuLt18ON3pRyJNCZVY0GZ192aTocHZWeR0xOZTBcK1PB0MuvqNX0GHzV3cSaXO1hdQ7nBxj5I6ZdiWyrFUExhAMz65p/B5joRz5cnL5WnYNf1YPM2GR5svNrltkrAPCClHMHegpak8WrPf7pNBM47PCgQcIt4RiXzrl4d6WmzX8/oh6WnnP4MdVRrdHjwTJF9OVNURyXw6Xrj1TZsCZ8PSyuksbcdPN4lyPLv21N8c7FZclFq7OwnRO9ewBmQYH0TyEHUIIhdexidYMLLpZGTcBzcEeHGs/OqpZvFijpHiwND+ezzyfjZsz29AC+LQDJnL6quxknyoRjTrhu0cL1ueJ5thUun8oSqhuUVTLXu6pZXnHVtSiu2tsgEDQDjCYngadZU57i8UDMJetr/5jmzKDysLyYvgjE3ua+IyMkLoWEh08YaiZxO+oEYT3FIigQ1Heb7ty07prd6tIJH0AfhC+Tk4MEqfMvlIEL8v65DAuDLYPUOhlrj9bcloqmeWsyTogP/GZamL8jzXs0EF9UNTYd3J/pO8DeuXbE9KnsLXj43a1ueOuvJ1yi4yFP5F25ZvyyfQtXyLTFcDEM3iQ3IMEjhnFFzbNcjqjvnqC7Vo+dr1Lai7zaNvrnxOp2ve4YZPy3SHABF6IuD1c3Eb/7Kir/53cFNBhSiqzs2T2YWsFvgkG+/9peXwCG/+o/Xpdy58kXl3IXJKTJCpllwCC25IeSbFrJR2H35ZKflJEZbKDIh27LaLnhbiLrGMlDPMPdFgMFgDeDwp70wrh5vN7a/JmKw+sj/YYs03rz0f7lJDr5/ebD6PPTYxNjV88r45NjnzG9CGzwRZsinmRUBnrVpU7fEREtBKiGZAItV2yUaRCWJDmS6vzQDWn52/sKEMlmGbVxdnrVrjmHqoit0hbLpP43OHB+Vj/8GkUvII+eUlMuVfz9R/uyqcnbyyu+mysrZ8vgVJvf0UF+0xDabGPu8jGYNDA01sYyNXy1PIseJwWhl6sLV8qWxCaV8+erkhfJUimSAkGOkDQAAM/lw6wekyOVyml4F9VRNqSx6OhUdqcQO0tW9umsR2wF3OXkiuBVBkpFOlNJMnr7gHYVH1nSop7oosGoqRDJuuKAeFwIpzeVAXDy85+/sEX97JdjYhdTxn+yTxts9SBtIGeLfv9fY2QQsXzt4sEb8X5YgOPxny0je+Ne+f3dLvDieJ2evXAK4uhVsLEtMaqzWDVSL7SxSWbcyekWKzdp1y1McdQ5cErpO0QyX62eBe/vYNxYzIBMXAZOqFOPHpvIN1fyylQ8/RpUICfIJSF+lyXIo/tMR0p/2qMW1qgOjq2i6qXu6BtBiZh2vWov4koyMQCCDZvBdBrx0PXrD8OZFLQx0qTXSI6vprGoppl717Ou6S0XWc4Q7AG7y+hBadbTqsLHLqsrqWrC+j9XU/8cL//EGnBMenIxYjLIrqoY5PBM+gLvgCXzoqN68fM02LKZHPoIWQTqC57v73ILWqI3fscwYVl2PXzrNiuCGaUlSTEoZPCQJES+w84ilwBP+xTBkzoUXjqnO6iIQUB2lF1NC0caqq86hstNCXAwQsLIQiEiVtQVMjjibrOQel1UH8kETMWDyjFZKHFu1uDdNg3rgy3QkRNKtdGgJPAwguFRLw0WQzZcwMgQpq0TWXW0Ou2pJUobjf/DF4f5o9knVyriEpxdQ8DypQW0TuUkqRknUS8hj7ly9BgVvAp9cUeIksqppisrXRCFsz6EugDC1bnojgix0JEXXpkk7U0JrD4TQKRm2NSJQz3YBW916lDIqKurITFHko1w9NiokMapWKItRVWan/lFZCW7G5IroDIrB05SNjmuguuNjFy6WSNxsMqAuCTwvUunDXN+fY28YHisVHYJBB3UyII2bMKKaQSkMbggpWivUtVexjWGaJM1ENnGRHWzgiAfFCTq7bPuXmMVFtLEsJQ9HrEf3S1mMJb0aDiHv3zZtdKqxvZ7dLWy/BdKbcZSU40W1AB8c18L5NJwPuum+uR482JMYW/tPLhyIDCc8gwTE2TtoL1WzpVIeAa7bQ6Z2NMw0OlfJ6IMqTEPbF6vbsQD8PwtHDVd47ylXgVc1TZFmDEV1aofpAnTY8taoRD6BtiJLnY1jnI13ycEqtOKPnmAt79UgxkoYUFwEdrJmFpgzccwsGkgpTusVUYDwhzNn2TrSn7EgAXKGzAPdtYuiFkYC0M7//mYyx4aDKMOPQxXknlNlwMvshk3t6EAiKInyqEhk9kkFPPRu3Fm5CD5Sq3AErZ0+pAayJHtIbek6wU/iGDy222skWLuN2dyroZjg7hZmODyIYZb2ahKeqJixvGWzfErrfLN60iEwFmtU4uAlxvdATF0WV6EWTZLT20pZ5Op//xZva0JM5LhV+MhPAkXpmlA6QmiE07/s1jxX1zvUi4wPmIKl0NRIa7GXJlbHzTdAA/zjQBGjW2pGhdW2XXuTg1puh8I7yI/0Dq0pVZhwEX2o7SKCQjfYuSls20v9Vx2iFG3v6jWYP3Am+PNXTS1ppFypM9TG/ePhEGsaVminTB3TgEP7o5VCZrvuZUtEoldfpkU3mWpMWEsTjiNZ1HiaVqaLzbatUmtXGu0XT4NdcZ6rHMGTaWWAlstq0a9DtLeCIfomdDBs0tSbJ2c2XbVmmLfZUzYfXvJR/tkbHpmI1qnjBm1ST7oJDZDQh3eZYnqkDAd6IQHXJu35ducm/1CY/OIyCf7+F//nZSIeLC8HG/vE31lqvP41JaUJxvoyCTUkkcbrpeDpxkfjTDqhwl5MrXq627FnBTvSZAn6p+99urbQMTAC/ofA36sxqEnJzbeT2gnL8RpAgZGHDdhdmuko+fQFgAV6WCedkXqkfjqp7BneLlqzywtM6za3GWk92OvuOiR33JECjGm61N83AzkR7G4IYXGMlzq5s2XsQBwTOw9UyS12um3sNEZl77nb3IRjY4dR/+Nu8Oye0EHHkFhhFfhL3fEyzbvDJu8uCvf3ZVTNk481biZTh5s85YR1Q2h/51rsYQ1k65Vk9GkxLQZVWukw2LbenCZDbpNytJLazqq7ZqbiwKrM0l4UzsDaaHZaYeRJwre9zu3SFme1DAO2GQJwi3zXDaQuLXNN99QOLsKfc7A7QRIZfz/hpkWj32Xb0ju4DFlSTos4UIhs2qomsutapMoTdkcLw/NIfEsrz+ngAcaU9WbcZQ8Onh483cVv7JeoWG/Oxy4st1f8pXVM97AJbe+YMHTqtZrqLmKjElOxsBFKUJbY766QOJHhFZXqllrTQyDKJxz8njic1oE1Pby3kjEkj6lCXE+I+NTLIBKIsn1mQpZ03Jwo3YI3kanW7Lzt0qgyA0NqMsjaDYGYIkuqeYqsORGBrvlVihoPKNwJ6FI7fpVuLa78Fg6LBY5WrzlU5MeCcUPrLniMzhrGyLgKHUX2Qg+qfQ5iRlHwWBQF780FRcHLPUURwtihixQrmyeGV35S7j+c2Y7ZMyAAAA==' | base64 -d | gunzip > /tmp/sc/fix_hermes83.py
+          python3 - <<'PY'
+          import ast, glob
+          for f in sorted(glob.glob('/tmp/sc/*.py')):
+              ast.parse(open(f, encoding='utf-8').read())
+          print('syntax ok')
+          PY
+          wc -c /tmp/sc/*
+          git config --global user.name "vivid-bot"
+          git config --global user.email "vivid-bot@users.noreply.github.com"
+          echo "이전 HEAD $(git rev-parse HEAD)"
+
+      - name: /browse/ 정리 (hermes-2 삭제 · HERMES 83 칩 제거 · 옛 중복 6장 삭제 · 사이트맵 1줄)
+        run: python3 -u /tmp/sc/fix_hermes83.py --root . --site "$SITE"
+
+      - name: 가드 (허용 경로 밖 변경 없음 · 삭제 URL 0 · 지면 수)
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import subprocess, sys, collections, json, os
+          out = subprocess.run(['git', 'status', '--porcelain'], capture_output=True, text=True).stdout
+          paths, bad, mods, dels = [], [], 0, 0
+          for ln in out.splitlines():
+              if not ln.strip():
+                  continue
+              st = ln[:2]
+              p = ln[3:].split(' -> ')[-1].strip('"')
+              paths.append(p)
+              if st.strip() == 'D':
+                  dels += 1
+              else:
+                  mods += 1
+              if not (p.startswith('browse/') or p == 'sitemap-browse.xml'
+                      or p == '.github/workflows/sync1218d.yml'):
+                  bad.append(ln)
+          print('변경 경로', len(paths), '수정', mods, '삭제', dels,
+                dict(collections.Counter(p.split('/')[0] for p in paths)))
+          if bad:
+              print('BAD', bad[:10]); sys.exit(1)
+          if len(paths) != 263 or mods != 256 or dels != 7:
+              print('UNEXPECTED counts', len(paths), mods, dels); sys.exit(1)
+          for d in ('browse/b/hermes-2', 'browse/b/chanel/bags/25', 'browse/b/chanel/bags/26',
+                    'browse/b/chanel/tote-bag/5', 'browse/b/goyard/bags/2',
+                    'browse/b/louis-vuitton/bags/7', 'browse/b/saint-laurent/crossbody-bag/2'):
+              if os.path.exists(d):
+                  print('STILL EXISTS', d); sys.exit(1)
+          if not os.path.isfile('browse/b/hermes/index.html'):
+              print('HERMES PAGE MISSING'); sys.exit(1)
+          pages = sum(1 for dp, _, fs in os.walk('browse') if 'index.html' in fs)
+          print('browse pages', pages)
+          if pages != 943:
+              sys.exit(1)
+          nurl = open('sitemap-browse.xml', encoding='utf-8').read().count('<url>')
+          print('sitemap-browse urls', nurl)
+          if nurl != 942:
+              sys.exit(1)
+          # 삭제 URL 잔존 0 (browse + sitemap)
+          bad_ref = []
+          for dp, _, fs in os.walk('browse'):
+              if 'index.html' in fs:
+                  t = open(os.path.join(dp, 'index.html'), encoding='utf-8').read()
+                  if 'hermes-2' in t:
+                      bad_ref.append(os.path.join(dp, 'index.html'))
+          for fn in os.listdir('.'):
+              if fn.startswith('sitemap') and fn.endswith('.xml'):
+                  if 'hermes-2' in open(fn, encoding='utf-8').read():
+                      bad_ref.append(fn)
+          if bad_ref:
+              print('LEFTOVER hermes-2', bad_ref[:5]); sys.exit(1)
+          # 보존 경로 무변경
+          r = subprocess.run(['git', 'diff', '--name-only', '--', 'data', 'p', 'index.html',
+                              'guide', '404.html', 'robots.txt', 'contact.js', 'stat.js'],
+                             capture_output=True, text=True).stdout.strip()
+          if r:
+              print('PROTECTED CHANGED', r[:200]); sys.exit(1)
+          total = json.load(open('data/meta.json', encoding='utf-8'))['total']
+          print('meta total', total)
+          assert total == 33939, total
+          print('가드 OK')
+          PY
+
+      - name: 커밋·푸시
+        run: |
+          set -euo pipefail
+          if [ -n "$(git status --porcelain -- browse sitemap-browse.xml)" ]; then
+            git add -A -- browse sitemap-browse.xml
+            git commit -m "12/18 정리: /browse/b/hermes-2/ 삭제 · HERMES 83 칩 255개 제거 · 옛 중복 지면 6장 삭제 · sitemap-browse 1줄 정리" --no-verify
+            git push origin HEAD:main
+          else
+            echo "바꿀 것 없음 — 이미 반영됨"
+          fi
+          echo "HEAD $(git rev-parse HEAD)"
+
+      - name: 임시 워크플로 삭제
+        run: |
+          set -euo pipefail
+          if [ -f .github/workflows/sync1218d.yml ]; then
+            git rm -q .github/workflows/sync1218d.yml
+            git commit -m "임시 정리 워크플로 제거 [skip ci]" --no-verify
+            git push origin HEAD:main
+          fi
+          echo "FINAL $(git rev-parse HEAD)"
+
+      - name: Pages 빌드 확인
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 60); do
+            s=$(curl -s -H "Authorization: Bearer $GITHUB_TOKEN" \
+              "https://api.github.com/repos/${{ github.repository }}/pages/builds/latest" \
+              | python3 -c "import sys,json;print(json.load(sys.stdin).get('status','?'))")
+            echo "pages: $s"
+            [ "$s" = "built" ] && break
+            sleep 20
+          done
+          echo "최종 HEAD $(git rev-parse HEAD)"
