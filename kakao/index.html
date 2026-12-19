@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#FBF6EE">
+<title>크렘 부티크 문의하기 | CREME BOUTIQUE</title>
+<meta name="description" content="크렘 부티크 쇼룸 카카오톡 문의 페이지. 아이디 복사 한 번으로 카카오톡 친구추가, 쇼룸 바로가기.">
+<!-- 검색 노출 제외 -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="googlebot" content="noindex, nofollow">
+<meta name="naverbot" content="noindex, nofollow">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23FBF6EE'/><text x='50' y='68' font-family='Georgia' font-size='58' fill='%232A211A' text-anchor='middle'>C</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FBF6EE;
+    --paper:#FFFCF7;
+    --ink:#2A211A;
+    --ink-soft:#5B4A3C;
+    --muted:#9C8B7A;
+    --line:#E7DACB;
+    --gold:#B4795A;
+    --gold-hi:#8F5A3F;
+    --kakao:#FEE500;
+    --kakao-ink:#3C1E1E;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+  body{
+    background:var(--bg);
+    background-image:radial-gradient(130% 60% at 50% -8%,#FFF9F1 0%,rgba(255,249,241,0) 62%);
+    color:var(--ink);
+    font-family:"Noto Sans KR",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+    letter-spacing:-.01em;
+    min-height:100vh;
+    min-height:-webkit-fill-available;
+    padding:
+      calc(26px + env(safe-area-inset-top,0px))
+      calc(20px + env(safe-area-inset-right,0px))
+      calc(28px + env(safe-area-inset-bottom,0px))
+      calc(20px + env(safe-area-inset-left,0px));
+    display:flex;
+    justify-content:center;
+    align-items:flex-start;
+  }
+  .wrap{width:100%;max-width:420px;padding-top:8px;}
+
+  /* ── header ── */
+  .brand{
+    font-family:"Cormorant Garamond",Georgia,"Times New Roman",serif;
+    font-size:16px;
+    letter-spacing:.44em;
+    text-indent:.44em;
+    text-transform:uppercase;
+    color:var(--ink);
+    font-weight:600;
+    margin:0;
+    text-align:center;
+  }
+  .brand-ko{
+    margin:7px 0 0;
+    font-family:"Gowun Batang",Georgia,serif;
+    font-size:10px;
+    letter-spacing:.42em;
+    text-indent:.42em;
+    color:var(--gold-hi);
+    text-align:center;
+  }
+  .brand-ko::after{
+    content:"";
+    display:block;
+    width:30px;height:1px;
+    background:var(--gold);
+    margin:13px auto 0;
+    opacity:.65;
+  }
+  h1{
+    margin:17px 0 0;
+    font-family:"Gowun Batang",Georgia,serif;
+    font-size:25px;
+    line-height:1.36;
+    font-weight:700;
+    letter-spacing:-.02em;
+    text-align:center;
+    color:var(--ink);
+    word-break:keep-all;
+  }
+  .lead{
+    margin:11px 0 0;
+    font-size:13px;
+    line-height:1.78;
+    color:#6E6357;
+    text-align:center;
+    word-break:keep-all;
+  }
+
+  /* ── 친구추가 1만원 할인 배너 ── */
+  .offer{
+    margin:22px 0 0;
+    padding:19px 16px 17px;
+    border-radius:2px;
+    background:var(--ink);
+    color:#FFF7EC;
+    text-align:center;
+    box-shadow:0 8px 22px rgba(42,33,26,.16);
+  }
+  .offer-label{
+    display:inline-block;
+    font-family:"Cormorant Garamond",Georgia,serif;
+    font-size:11px;
+    font-weight:600;
+    letter-spacing:.26em;
+    text-indent:.26em;
+    color:rgba(255,247,236,.55);
+  }
+  .offer-main{
+    margin:7px 0 0;
+    font-family:"Gowun Batang",Georgia,serif;
+    font-size:24px;
+    line-height:1.35;
+    font-weight:700;
+    letter-spacing:-.03em;
+    word-break:keep-all;
+  }
+  .offer-main em{
+    font-style:normal;
+    display:inline-block;
+    margin:2px 0 2px 2px;
+    padding:1px 9px 3px;
+    border-radius:2px;
+    background:var(--kakao);
+    color:var(--kakao-ink);
+    font-size:26px;
+    font-weight:700;
+    letter-spacing:-.02em;
+    vertical-align:middle;
+  }
+  .offer-sub{
+    margin:8px 0 0;
+    font-size:12px;
+    line-height:1.6;
+    color:rgba(255,247,236,.66);
+    word-break:keep-all;
+  }
+
+  /* ── id card ── */
+  .idcard{
+    margin:22px 0 0;
+    border:1px solid var(--line);
+    border-radius:2px;
+    background:var(--paper);
+    padding:19px 18px 17px;
+    text-align:center;
+    box-shadow:0 8px 22px rgba(42,33,26,.05);
+  }
+  .idlabel{
+    display:block;
+    font-family:"Cormorant Garamond",Georgia,serif;
+    font-size:12px;
+    letter-spacing:.26em;
+    text-indent:.26em;
+    color:var(--gold-hi);
+    font-weight:600;
+  }
+  .idvalue{
+    display:block;
+    margin-top:7px;
+    font-family:"Noto Sans KR",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;
+    font-size:33px;
+    line-height:1.16;
+    font-weight:700;
+    letter-spacing:.11em;
+    color:var(--ink);
+    font-variant-numeric:tabular-nums;
+    font-feature-settings:"zero" 1;
+    -webkit-user-select:all;
+    user-select:all;
+    word-break:break-all;
+  }
+  .idhint{
+    display:block;
+    margin-top:7px;
+    font-size:11.5px;
+    color:var(--muted);
+    letter-spacing:-.01em;
+  }
+
+  /* ── buttons ── */
+  .btn{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    width:100%;
+    border:0;
+    border-radius:2px;
+    font-family:inherit;
+    font-size:16px;
+    font-weight:700;
+    letter-spacing:-.015em;
+    cursor:pointer;
+    text-decoration:none;
+    -webkit-appearance:none;
+    appearance:none;
+    transition:transform .12s ease, background-color .16s ease, opacity .16s ease;
+  }
+  .btn:active{transform:scale(.985);}
+  .btn:focus{outline:none;}
+  .btn:focus-visible{outline:2px solid var(--gold-hi);outline-offset:3px;}
+  .cta{
+    margin-top:14px;
+    padding:18px 16px;
+    background:var(--ink);
+    color:#FFF7EC;
+    box-shadow:0 6px 18px rgba(42,33,26,.16);
+  }
+  .cta svg{width:18px;height:18px;flex:0 0 auto;}
+  .ghost{
+    margin-top:9px;
+    padding:15px 16px;
+    background:var(--paper);
+    color:var(--ink);
+    border:1px solid var(--line);
+    font-weight:600;
+    font-size:14.5px;
+  }
+  .ghost:active{background:#F5EDE1;}
+
+  .note{
+    margin:12px 2px 0;
+    font-size:11.5px;
+    line-height:1.65;
+    color:var(--muted);
+    text-align:center;
+    word-break:keep-all;
+  }
+
+  /* ── 쇼룸 바로가기 ── */
+  .room{margin-top:26px;}
+  .seclabel{
+    display:block;
+    font-family:"Cormorant Garamond",Georgia,serif;
+    font-size:11px;
+    font-weight:600;
+    letter-spacing:.28em;
+    text-indent:.28em;
+    color:var(--gold-hi);
+    text-align:center;
+  }
+  .showroom{
+    margin-top:9px;
+    padding:17px 16px;
+    background:var(--gold);
+    color:#FFFCF7;
+    box-shadow:0 6px 18px rgba(180,121,90,.24);
+  }
+  .showroom svg{width:19px;height:19px;flex:0 0 auto;}
+  .showroom small{
+    display:block;
+    font-family:"Cormorant Garamond",Georgia,serif;
+    font-size:11px;
+    font-weight:600;
+    letter-spacing:.2em;
+    opacity:.85;
+    margin-bottom:2px;
+  }
+  .roomhint{
+    margin:9px 2px 0;
+    font-size:11.5px;
+    line-height:1.65;
+    color:var(--muted);
+    text-align:center;
+    word-break:keep-all;
+  }
+  .open{
+    margin-top:9px;
+    font-size:14.5px;
+  }
+  .open svg{width:17px;height:17px;flex:0 0 auto;fill:var(--kakao-ink);}
+  .open .kdot{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:24px;height:24px;border-radius:2px;background:var(--kakao);flex:0 0 auto;
+  }
+
+  /* ── steps ── */
+  .stepsbox{margin-top:28px;border-top:1px solid var(--line);padding-top:22px;}
+  .stepstitle{
+    margin:0 0 4px;
+    font-family:"Gowun Batang",Georgia,serif;
+    font-size:15px;
+    font-weight:700;
+    letter-spacing:.01em;
+    color:var(--ink);
+  }
+  ol.steps{
+    list-style:none;
+    margin:10px 0 0;
+    padding:0;
+  }
+  ol.steps li{
+    display:flex;
+    gap:12px;
+    padding:11px 0;
+    align-items:flex-start;
+  }
+  ol.steps li + li{border-top:1px solid #F0E6D9;}
+  ol.steps .num{
+    flex:0 0 auto;
+    width:21px;height:21px;
+    border-radius:50%;
+    background:var(--gold-hi);
+    color:#FFFCF7;
+    font-family:"Cormorant Garamond",Georgia,serif;
+    font-size:13px;
+    font-weight:700;
+    line-height:21px;
+    text-align:center;
+    margin-top:1px;
+  }
+  ol.steps .txt{
+    font-size:13.5px;
+    line-height:1.62;
+    color:var(--ink-soft);
+    word-break:keep-all;
+  }
+  ol.steps .txt b{font-weight:700;color:var(--ink);}
+
+  /* ── QR ── */
+  .qrbox{
+    margin-top:26px;
+    border-top:1px solid var(--line);
+    padding-top:22px;
+    text-align:center;
+  }
+  .qrtitle{
+    margin:8px 0 0;
+    font-family:"Gowun Batang",Georgia,serif;
+    font-size:15px;
+    font-weight:700;
+    color:var(--ink);
+  }
+  .qrimg{
+    display:block;
+    width:168px;height:168px;
+    margin:14px auto 0;
+    padding:9px;
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:2px;
+  }
+  .qrd{
+    margin:13px 0 0;
+    font-size:12.5px;
+    line-height:1.7;
+    color:var(--ink-soft);
+    word-break:keep-all;
+  }
+  .qrs{
+    margin:7px 0 0;
+    font-size:11px;
+    line-height:1.65;
+    color:var(--muted);
+    word-break:keep-all;
+  }
+
+  footer{
+    margin-top:26px;
+    padding-bottom:6px;
+    text-align:center;
+    font-size:10.5px;
+    letter-spacing:.14em;
+    color:#B3A391;
+  }
+  footer .fserif{
+    font-family:"Cormorant Garamond",Georgia,serif;
+    letter-spacing:.3em;
+    font-size:11.5px;
+    font-weight:600;
+  }
+  footer a{color:inherit;text-decoration:none;border-bottom:1px solid var(--line);}
+
+  /* ── toast ── */
+  .toast{
+    position:fixed;
+    left:50%;
+    bottom:calc(24px + env(safe-area-inset-bottom,0px));
+    transform:translate(-50%,14px);
+    width:calc(100% - 40px);
+    max-width:380px;
+    background:var(--ink);
+    color:#FFF7EC;
+    border-radius:3px;
+    padding:14px 16px;
+    font-size:13px;
+    line-height:1.55;
+    text-align:center;
+    font-weight:600;
+    letter-spacing:-.01em;
+    word-break:keep-all;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .22s ease, transform .22s ease;
+    z-index:50;
+    box-shadow:0 10px 28px rgba(42,33,26,.28);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0);}
+  .toast .chk{color:#F4C79B;margin-right:3px;}
+
+  @media (max-height:700px){
+    .wrap{padding-top:2px;}
+    .offer{margin-top:18px;padding:15px 14px 14px;}
+    .offer-main{font-size:22px;}
+    .offer-main em{font-size:24px;}
+    .stepsbox,.qrbox{margin-top:22px;padding-top:18px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <p class="brand">CREME BOUTIQUE</p>
+  <p class="brand-ko">크렘 부티크</p>
+  <h1>크렘 부티크 문의하기</h1>
+  <p class="lead">아래 버튼을 누르면 카카오톡 아이디가 자동 복사되고<br>카카오톡이 열립니다.</p>
+
+  <section class="offer" aria-label="카카오톡 친구 추가 할인 안내">
+    <span class="offer-label">FRIEND EVENT</span>
+    <p class="offer-main">친구 추가 시 <em>1만원 할인</em></p>
+    <p class="offer-sub">카카오톡 친구 추가하고 문의하면 1만원 할인해 드려요</p>
+  </section>
+
+  <section class="idcard" aria-label="카카오톡 아이디">
+    <span class="idlabel">KAKAO ID</span>
+    <span class="idvalue" id="kakaoId">vivid078</span>
+    <span class="idhint">아이디를 눌러도 선택됩니다</span>
+  </section>
+
+  <a class="btn cta" id="mainBtn" href="kakaotalk://" role="button" rel="noopener">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.2" stroke="currentColor" stroke-width="1.6"/>
+      <path d="M15.5 8.5V6.2A2.2 2.2 0 0 0 13.3 4H6.2A2.2 2.2 0 0 0 4 6.2v7.1a2.2 2.2 0 0 0 2.2 2.2h2.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    </svg>
+    <span>아이디 복사하고 카톡 열기</span>
+  </a>
+  <button type="button" class="btn ghost" id="copyBtn">아이디만 복사하기</button>
+
+  <p class="note">카카오톡이 자동으로 열리지 않으면, 복사된 아이디를 카카오톡에 붙여넣어 주세요.</p>
+
+  <section class="room" aria-label="크렘 부티크 쇼룸">
+    <span class="seclabel">SHOWROOM</span>
+    <a class="btn showroom" id="showroomBtn" href="https://wldms141692-debug.github.io/">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+        <path d="M4 10.5 12 4l8 6.5V20a.8.8 0 0 1-.8.8H4.8A.8.8 0 0 1 4 20z"/>
+        <path d="M9.5 20.8v-6h5v6"/>
+      </svg>
+      <span>크렘 부티크 쇼룸 바로가기</span>
+    </a>
+    <p class="roomhint">신상품과 전체 상품 목록을 크렘 부티크 쇼룸에서 바로 둘러보세요.</p>
+
+    <a class="btn ghost open" id="openChatBtn" href="#" data-contact target="_blank" rel="noopener noreferrer">
+      <span class="kdot" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3C6.9 3 2.8 6.2 2.8 10.2c0 2.5 1.6 4.7 4.1 6.2l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.4.1.9.1 1.3.1 5.1 0 9.2-3.2 9.2-7.5S17.1 3 12 3z"/></svg></span>
+      <span>오픈채팅으로 바로 문의하기</span>
+    </a>
+  </section>
+
+  <section class="stepsbox">
+    <h2 class="stepstitle">이용 방법 (3단계)</h2>
+    <ol class="steps">
+      <li><span class="num">1</span><span class="txt">위 버튼을 눌러 아이디 <b>vivid078</b> 복사</span></li>
+      <li><span class="num">2</span><span class="txt">카카오톡 상단 <b>친구 추가(+)</b> → <b>ID로 추가</b></span></li>
+      <li><span class="num">3</span><span class="txt">복사한 아이디를 붙여넣고 채팅으로 문의</span></li>
+    </ol>
+  </section>
+
+  <section class="qrbox" aria-label="카카오톡 QR 코드">
+    <span class="seclabel">QR CODE</span>
+    <h2 class="qrtitle">QR로 바로 문의하기</h2>
+    <img class="qrimg" src="/assets/kakao-qr.png" alt="크렘 부티크 카카오톡 문의 QR 코드" width="168" height="168" loading="lazy" decoding="async">
+    <p class="qrd">스마트폰 카메라로 QR 코드를 스캔하면<br>카카오톡 오픈채팅으로 바로 연결됩니다.</p>
+    <p class="qrs">카카오톡 → 친구 탭 → 오른쪽 위 QR 스캔에서도 열 수 있어요.</p>
+  </section>
+
+  <footer><span class="fserif">CREME BOUTIQUE</span> · 크렘 부티크</footer>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/stat.js" defer></script>
+<script src="/contact.js" defer></script>
+<script>
+(function(){
+  var KAKAO_ID = 'vivid078';
+  var ua = navigator.userAgent || '';
+  var isAndroid = /Android/i.test(ua);
+  var isIOS = /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  var mainBtn = document.getElementById('mainBtn');
+  var copyBtn = document.getElementById('copyBtn');
+  var toast   = document.getElementById('toast');
+  var toastTimer = null, busy = false;
+
+  /* 1) 페이지가 뜨는 순간 링크 목적지를 확정한다.
+        클릭하는 순간 계산하거나 기다리지 않으므로 <a> 기본 이동이 곧바로 일어난다. */
+  if (isAndroid){
+    mainBtn.setAttribute('href', 'intent://#Intent;scheme=kakaotalk;package=com.kakao.talk;end');
+  } else {
+    mainBtn.setAttribute('href', 'kakaotalk://');
+  }
+
+  function showToast(msg){
+    toast.innerHTML = msg;
+    toast.classList.add('show');
+    if(toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toast.classList.remove('show'); }, 3400);
+  }
+
+  /* iOS(WKWebView)·구형 안드로이드 인앱 브라우저용 복사 */
+  function legacyCopy(text){
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.left = '0';
+    ta.style.width = '1px';
+    ta.style.height = '1px';
+    ta.style.padding = '0';
+    ta.style.border = '0';
+    ta.style.outline = '0';
+    ta.style.boxShadow = 'none';
+    ta.style.background = 'transparent';
+    ta.style.opacity = '0';
+    ta.style.fontSize = '16px'; /* iOS 자동 확대 방지 */
+    document.body.appendChild(ta);
+
+    var ok = false;
+    try{
+      if (isIOS){
+        /* iOS 는 contentEditable + Range 선택이 있어야 execCommand('copy') 가 동작 */
+        ta.contentEditable = 'true';
+        ta.readOnly = false;
+        var range = document.createRange();
+        range.selectNodeContents(ta);
+        var sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        ta.setSelectionRange(0, 999999);
+      } else {
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, 999999);
+      }
+      ok = document.execCommand('copy');
+    }catch(e){ ok = false; }
+
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  /* 클릭 제스처 안에서 '동기적으로' 복사한다. (async 로 기다리지 않는다)
+     execCommand 와 Clipboard API 를 함께 호출해 한쪽이 막혀도 다른 쪽이 살아남게 한다. */
+  function copyNow(text){
+    var ok = false;
+    try{ ok = legacyCopy(text); }catch(e){ ok = false; }
+    try{
+      if (navigator.clipboard && navigator.clipboard.writeText){
+        var p = navigator.clipboard.writeText(text);
+        if (p && p.catch) p.catch(function(){});
+      }
+    }catch(e){ /* 무시 */ }
+    return ok;
+  }
+
+  var COPIED_MSG = '<span class="chk">✓</span> 아이디(vivid078)가 복사되었어요!<br>카톡 친구추가에 붙여넣어 주세요.';
+  var FAIL_MSG   = '아이디 복사가 안 되면 <b>vivid078</b> 을 길게 눌러 직접 복사해 주세요.';
+
+  /* 2) 메인 버튼: 복사는 지금 바로, preventDefault() 없이 <a> 기본 이동이 즉시 이어진다. */
+  mainBtn.addEventListener('click', function(){
+    if (busy) return;
+    busy = true;
+    showToast(copyNow(KAKAO_ID) ? COPIED_MSG : FAIL_MSG);
+    setTimeout(function(){ busy = false; }, 700);
+  });
+
+  /* 3) 아이디만 복사 버튼 (이동 없음) */
+  copyBtn.addEventListener('click', function(){
+    if (busy) return;
+    busy = true;
+    showToast(copyNow(KAKAO_ID) ? COPIED_MSG : FAIL_MSG);
+    setTimeout(function(){ busy = false; }, 700);
+  });
+})();
+</script>
+</body>
+</html>
