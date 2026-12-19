@@ -11,3 +11,4 @@ Sitemap: https://raw.githubusercontent.com/wldms141692-debug/wldms141692-debug.g
 Sitemap: https://raw.githubusercontent.com/wldms141692-debug/wldms141692-debug.github.io/main/sitemap-6.xml
 Sitemap: https://raw.githubusercontent.com/wldms141692-debug/wldms141692-debug.github.io/main/sitemap-7.xml
 Sitemap: https://raw.githubusercontent.com/wldms141692-debug/wldms141692-debug.github.io/main/sitemap-browse.xml
+Sitemap: https://wldms141692-debug.github.io/sitemap-m.xml
