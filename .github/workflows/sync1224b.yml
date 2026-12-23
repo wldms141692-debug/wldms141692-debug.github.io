@@ -1,0 +1,162 @@
+name: sync1224b
+# 1번 비비드 d5c0d115 (12/24 가방 4분류 · 34,677건) → 우리 사이트 추가 동기화 (f1899b795 위)
+on:
+  push:
+    paths:
+      - '.github/workflows/sync1224b.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync1224b
+  cancel-in-progress: false
+
+env:
+  SITE: creme
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: 준비 — 기준 HEAD 확인 + 1번 data(d5c0d115) + 페이로드 내려받기
+        run: |
+          set -euo pipefail
+          base=$(git rev-parse HEAD^)
+          echo "base $base"
+          if [ "$base" != "2c7e8a392ae7275c5a38b14b1525fd84dec7a2d9" ] && [ "$base" != "2c7e8a392ae7275c5a38b14b1525fd84dec7a2d9" ]; then echo "base HEAD mismatch"; git log --oneline -3; exit 1; fi
+          git config --global user.name "vivid-bot"
+          git config --global user.email "vivid-bot@users.noreply.github.com"
+          git remote add v1 https://github.com/6vividmk-ui/6vividmk-ui.github.io.git
+          git fetch --no-tags --filter=blob:none v1 d5c0d115dfcf3fb1c64dd08d22f6d9c093ed39c0
+          test "$(git rev-parse FETCH_HEAD)" = "d5c0d115dfcf3fb1c64dd08d22f6d9c093ed39c0"
+          git checkout d5c0d115dfcf3fb1c64dd08d22f6d9c093ed39c0 -- data
+          git fetch --no-tags --depth 1 v1 refs/heads/sync1224bp:refs/remotes/v1/pay
+          mkdir -p /tmp/pay
+          git show refs/remotes/v1/pay:payload2-creme.tar.gz > /tmp/pay/payload.tar.gz
+          test "$(sha256sum /tmp/pay/payload.tar.gz | cut -d' ' -f1)" = "24f650afff4027b51304109c18d000018e87878e8552a0cd2bd04a51caa37cf3"
+          tar -xzf /tmp/pay/payload.tar.gz -C /tmp/pay
+          python3 - <<'PY'
+          import json, hashlib, os, subprocess, collections
+          man = json.load(open('/tmp/pay/_manifest.json', encoding='utf-8'))
+          assert man['site'] == 'creme', man['site']
+          assert man['n_files'] == 4 and sorted(man['files']) == ['data/ambiguous.json', 'data/meta.json', 'data/s-bag.json', 'index.html'], man['files']
+          assert man['removed_dirs'] == [] and man['stubs'] == []
+          m = json.load(open('data/meta.json', encoding='utf-8'))
+          print('meta', m['total'], m['updated'], m['latest'], m['feed'], m['light'])
+          assert m['total'] == 34677, m['total']
+          assert m['updated'] == '2026-12-23T19:36:54.000Z', m['updated']
+          assert m['light'] == {'tag': '2026-12-23T19:36:54.000Z', 'bucket': 64}, m['light']
+          assert m['latest'] == 1798029748, m['latest']
+          assert m['feed'] == {'all': 117, 'chunk': 300}, m['feed']
+          g = {x['key']: x['count'] for x in m['groups']}
+          assert g == {'bag': 14743, 'clothes': 5397, 'shoes': 9373, 'wallet': 2196, 'watch': 445,
+                       'jewelry': 1114, 'hat': 1359, 'belt': 50}, g
+          sb = json.load(open('data/s-bag.json', encoding='utf-8'))
+          c = collections.Counter(r[10] if len(r) > 10 else '' for r in sb)
+          print('s-bag', len(sb), dict(c))
+          assert len(sb) == 14743
+          assert c == {'토트백': 2340, '숄더백': 8397, '크로스백': 3605, '백팩': 286, '': 115}, c
+          amb = json.load(open('data/ambiguous.json', encoding='utf-8'))
+          cg = collections.Counter(x.get('g') for x in amb['items'])
+          print('ambiguous', len(amb['items']), dict(cg))
+          assert len(amb['items']) == 9490 and cg == {'bag': 5424, 'clothes': 2310, 'shoes': 1756}, cg
+          out = subprocess.run(['git', 'status', '--porcelain', '-uall', '--', 'data'], capture_output=True, text=True).stdout
+          dp = sorted(ln[3:].split(' -> ')[-1].strip('"') for ln in out.splitlines() if ln.strip())
+          assert dp == ['data/ambiguous.json', 'data/meta.json', 'data/s-bag.json'], dp
+          assert hashlib.sha256('\n'.join(dp).encode('utf-8')).hexdigest() == '9dd117a6b2e0a6509172ec4a54328c105b4f1db54e14db1cce12a466a8dec7ec', 'data changed paths differ'
+          print('data ok', len(dp))
+          PY
+
+      - name: 페이로드 반영(index.html·data 3) + 가드
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, shutil
+          man = json.load(open('/tmp/pay/_manifest.json', encoding='utf-8'))
+          for rel in man['files']:
+              src = '/tmp/pay/' + rel
+              dst = rel
+              os.makedirs(os.path.dirname(dst) or '.', exist_ok=True)
+              shutil.copyfile(src, dst)
+          print('copied', len(man['files']))
+          PY
+          python3 - <<'PY'
+          import subprocess, sys, collections, json, os, hashlib
+          out = subprocess.run(['git', 'status', '--porcelain', '-uall'], capture_output=True, text=True).stdout
+          paths = sorted(ln[3:].split(' -> ')[-1].strip('"') for ln in out.splitlines() if ln.strip())
+          print('변경 경로', len(paths), paths)
+          assert paths == ['data/ambiguous.json', 'data/meta.json', 'data/s-bag.json', 'index.html'], paths
+          idx = open('index.html', encoding='utf-8').read()
+          for k in ['BAG_SUBS', 'CLOTHES_SUBS', 'SHOES_SUBS', "key !== 'bag'", 'VIVID_OVL', 'ovlDetailClose', 'AMB_SUBS', 'CARD_BATCH = 24']:
+              assert k in idx, ('missing', k)
+          for k in ['#D9A38E', '#C98A76', '#0A0B0B', '--rose-grad']:
+              assert k not in idx, ('forbidden?', k)
+          for k in ['wldms141692-debug.github.io', 'index, follow', 'STAT_BOT_RE', 'contact.js', 'CREME BOUTIQUE']:
+              assert k in idx, ('theme?', k)
+          assert '60개 품목' in open('browse/b/index.html', encoding='utf-8').read()
+          assert os.path.isfile('p/1081_1/index.html') and os.path.isfile('p/1081_325/index.html')
+          dirs = len([d for d in os.listdir('p') if os.path.isdir(os.path.join('p', d))])
+          assert dirs == 34677, dirs
+          print('가드 통과')
+          PY
+
+      - name: 커밋·푸시
+        run: |
+          set -euo pipefail
+          if [ -n "$(git status --porcelain -- data index.html)" ]; then
+            git add -A -- data index.html
+            git commit -q -m "12/24 가방 세부분류 4분류 반영: 1번 d5c0d115 (34,677건) — 가방 탭 세부 칩(전체·토트백·숄더백·크로스백·백팩) · s-bag r[10] 14,743 · ambiguous.json 9,490건 · meta.updated" --no-verify
+            for i in 1 2 3; do
+              if git push origin HEAD:main; then break; fi
+              echo "push 재시도 $i"; sleep 5
+              git pull --rebase origin main || true
+            done
+          else
+            echo "바꿀 것 없음 — 이미 반영됨"
+          fi
+          echo "HEAD $(git rev-parse HEAD)"
+
+      - name: 임시 워크플로 삭제
+        run: |
+          set -euo pipefail
+          if [ -f .github/workflows/sync1224b.yml ]; then
+            git rm -q .github/workflows/sync1224b.yml
+            git commit -q -m "임시 동기화 워크플로 제거 [skip ci]" --no-verify
+            for i in 1 2 3; do
+              if git push origin HEAD:main; then break; fi
+              sleep 5
+              git pull --rebase origin main || true
+            done
+          fi
+          echo "FINAL $(git rev-parse HEAD)"
+
+      - name: 라이브 반영 확인 (meta·s-bag·ambiguous·index 가방 칩·워크플로 404, 최대 40회)
+        run: |
+          set -euo pipefail
+          url="https://wldms141692-debug.github.io"
+          ok=no
+          for i in $(seq 1 40); do
+            code=$(curl -sS -m 20 -o /tmp/live_meta.json -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/data/meta.json?v=ci$(date +%s)$i" || true)
+            mu=$(python3 -c "import json;print(json.load(open('/tmp/live_meta.json')).get('updated'))" 2>/dev/null || echo x)
+            mt=$(python3 -c "import json;print(json.load(open('/tmp/live_meta.json')).get('total'))" 2>/dev/null || echo x)
+            curl -sS -m 20 -o /tmp/live_sbag.json -H 'Cache-Control: no-cache' "$url/data/s-bag.json?v=ci$(date +%s)$i" || true
+            sbok=$(python3 -c "import json,collections; rows=json.load(open('/tmp/live_sbag.json')); c=collections.Counter(r[10] if len(r)>10 else '' for r in rows); print('yes' if (len(rows)==14743 and c=={'토트백':2340,'숄더백':8397,'크로스백':3605,'백팩':286,'':115}) else 'no')" 2>/dev/null || echo no)
+            curl -sS -m 20 -o /tmp/live_amb.json -H 'Cache-Control: no-cache' "$url/data/ambiguous.json?v=ci$(date +%s)$i" || true
+            ambok=$(python3 -c "import json; d=json.load(open('/tmp/live_amb.json')); print('yes' if len(d['items'])==9490 else 'no')" 2>/dev/null || echo no)
+            ic=$(curl -sS -m 20 -o /tmp/live_idx.html -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/?v=ci$(date +%s)$i" || true)
+            wf=$(curl -sS -m 20 -o /dev/null -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/.github/workflows/sync1224b.yml?v=ci$(date +%s)$i" || true)
+            echo "try $i meta $code $mt $mu sbag $sbok amb $ambok idx $ic wf $wf"
+            if [ "$code" = "200" ] && [ "$mt" = "34677" ] && [ "$mu" = "2026-12-23T19:36:54.000Z" ] && [ "$sbok" = "yes" ] && [ "$ambok" = "yes" ] && [ "$ic" = "200" ] && [ "$wf" = "404" ]; then
+              if grep -q 'BAG_SUBS' /tmp/live_idx.html; then ok=yes; break; fi
+            fi
+            sleep 10
+          done
+          echo "live ok=$ok"
+          test "$ok" = yes
