@@ -31,7 +31,7 @@ jobs:
           set -euo pipefail
           base=$(git rev-parse HEAD^)
           echo "base $base"
-          test "$base" = "02a0ebbc14f18e44d6c6314f42f0ae8752b54605" || { echo "base HEAD mismatch"; git log --oneline -3; exit 1; }
+          if [ "$base" != "02a0ebbc14f18e44d6c6314f42f0ae8752b54605" ] && [ "$base" != "f2e27041f8d840c78e58609a19bdf37e34e169d1" ]; then echo "base HEAD mismatch"; git log --oneline -3; exit 1; fi
           git config --global user.name "vivid-bot"
           git config --global user.email "vivid-bot@users.noreply.github.com"
           git remote add v1 https://github.com/6vividmk-ui/6vividmk-ui.github.io.git
@@ -59,7 +59,7 @@ jobs:
           assert m['light'] == {'tag': '2026-12-23T03:13:46.742Z', 'bucket': 64}, m['light']
           assert m['latest'] == 1797940288, m['latest']
           assert m['feed'] == {'all': 116, 'chunk': 300}, m['feed']
-          assert m['fewphoto']['count'] == 284, m['fewphoto']['count']
+          assert m['fewphoto']['count'] == 285 and len(m['fewphoto']['ids']) == 285 and len(m['fewphoto']['items']) == 285, m['fewphoto']['count']
           assert m['sizediff']['count'] == 13, m['sizediff']
           g = {x['key']: x['count'] for x in m['groups']}
           assert g == {'bag': 14912, 'clothes': 5358, 'shoes': 9306, 'wallet': 2104, 'watch': 445,
