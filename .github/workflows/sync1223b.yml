@@ -1,0 +1,127 @@
+name: sync1223b
+# 12-23 보정: static /browse/ 스니커즈·운동화 페이지에 r10 '운동화' 97건 반영
+on:
+  push:
+    paths:
+      - '.github/workflows/sync1223b.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync1223b
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: 준비 — 기준 HEAD 확인 + 페이로드2 내려받기
+        run: |
+          set -euo pipefail
+          base=$(git rev-parse HEAD^)
+          echo "base $base"
+          if [ "$base" != "9d3b1efeb97a9fc60b72d3e88af50e6e3935eb85" ] && [ "$base" != "9d3b1efeb97a9fc60b72d3e88af50e6e3935eb85" ]; then echo "base HEAD mismatch"; git log --oneline -3; exit 1; fi
+          git config --global user.name "vivid-bot"
+          git config --global user.email "vivid-bot@users.noreply.github.com"
+          git remote add v1 https://github.com/6vividmk-ui/6vividmk-ui.github.io.git
+          git fetch --no-tags --depth 1 v1 refs/heads/sync1223p:refs/remotes/v1/pay
+          mkdir -p /tmp/pay
+          git show refs/remotes/v1/pay:payload2-creme.tar.gz > /tmp/pay/payload2.tar.gz
+          test "$(sha256sum /tmp/pay/payload2.tar.gz | cut -d' ' -f1)" = "e842ab9af4fd5e87ec359cd89c65c49ad5112fb6471364ce7b63f74360aad3e5"
+          tar -xzf /tmp/pay/payload2.tar.gz -C /tmp/pay
+          python3 - <<'PY'
+          import json, os
+          man = json.load(open('/tmp/pay/_manifest.json', encoding='utf-8'))
+          assert man['site'] == 'creme' and man['n_files'] == 353 and len(man['files']) == 353, man['n_files']
+          for rel in man['files']:
+              assert rel.startswith('browse/') or rel == 'sitemap-browse.xml', rel
+              assert os.path.isfile('/tmp/pay/' + rel), rel
+          m = json.load(open('data/meta.json', encoding='utf-8'))
+          assert m['total'] == 34646 and m['updated'] == '2026-12-23T03:13:46.742Z'
+          print('payload2 ok', len(man['files']))
+          PY
+
+      - name: 반영 + 가드
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, shutil, subprocess, sys
+          man = json.load(open('/tmp/pay/_manifest.json', encoding='utf-8'))
+          for rel in man['files']:
+              os.makedirs(os.path.dirname(rel) or '.', exist_ok=True)
+              shutil.copyfile('/tmp/pay/' + rel, rel)
+          out = subprocess.run(['git', 'status', '--porcelain', '-uall'], capture_output=True, text=True).stdout
+          got = sorted(ln[3:].split(' -> ')[-1].strip('"') for ln in out.splitlines() if ln.strip())
+          want = sorted(man['files'])
+          if got != want:
+              extra = [x for x in got if x not in want][:10]
+              miss = [x for x in want if x not in got][:10]
+              print('MISMATCH got', len(got), 'want', len(want), 'extra', extra, 'missing', miss); sys.exit(1)
+          # 가드: chanel sneakers 265·2지면 · sitemap-browse 959 · hub 34,646건 · index 칩 로직 유지
+          t = open('browse/b/chanel/sneakers/index.html', encoding='utf-8').read()
+          assert '265' in t and '스니커즈·운동화' in t and '/browse/b/chanel/sneakers/2/' in t
+          t2 = open('browse/b/chanel/sneakers/2/index.html', encoding='utf-8').read()
+          assert '25점' in t2 or '25건' in t2 or '25' in t2
+          sb = open('sitemap-browse.xml', encoding='utf-8').read()
+          assert sb.count('<loc>') == 959 and '/browse/b/chanel/sneakers/2/' in sb
+          assert '34,646건' in open('browse/index.html', encoding='utf-8').read()
+          idx = open('index.html', encoding='utf-8').read()
+          assert 'refreshViewSub' in idx and '#D9A38E' not in idx
+          for i in range(1, 8):
+              assert open('sitemap-%d.xml' % i, encoding='utf-8').read().count('/p/') > 0
+          print('가드 통과', len(got))
+          PY
+
+      - name: 커밋·푸시
+        run: |
+          set -euo pipefail
+          git add -A -- browse sitemap-browse.xml
+          git commit -q -m "12/23 보정: /browse/ 스니커즈·운동화 페이지에 세부분류 칩 운동화(1,022) 반영 — 재분류 97건 포함 (샤넬 스니커즈 229→265, 2지면 추가) · 관련 칩 카운트 갱신" --no-verify
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then break; fi
+            echo "push 재시도 $i"; sleep 5
+            git pull --rebase origin main || true
+          done
+          echo "HEAD $(git rev-parse HEAD)"
+
+      - name: 임시 워크플로 삭제
+        run: |
+          set -euo pipefail
+          if [ -f .github/workflows/sync1223b.yml ]; then
+            git rm -q .github/workflows/sync1223b.yml
+            git commit -q -m "임시 동기화 워크플로 제거 [skip ci]" --no-verify
+            for i in 1 2 3; do
+              if git push origin HEAD:main; then break; fi
+              sleep 5
+              git pull --rebase origin main || true
+            done
+          fi
+          echo "FINAL $(git rev-parse HEAD)"
+
+      - name: 라이브 반영 확인 (최대 40회)
+        run: |
+          set -euo pipefail
+          url="https://wldms141692-debug.github.io"
+          ok=no
+          for i in $(seq 1 40); do
+            s1=$(curl -sS -m 20 -w '\n%{http_code}' -H 'Cache-Control: no-cache' "$url/browse/b/chanel/sneakers/?notrack=1&v=ci$i" -o /tmp/l1.html || true)
+            c1=$(echo "$s1" | tail -1)
+            c2=$(curl -sS -m 20 -o /tmp/l2.html -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/browse/b/chanel/sneakers/2/?notrack=1&v=ci$i" || true)
+            sbs=$(curl -sS -m 20 -H 'Cache-Control: no-cache' "$url/sitemap-browse.xml?v=ci$i" | grep -c '<loc>' || true)
+            wf=$(curl -sS -m 20 -o /dev/null -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/.github/workflows/sync1223b.yml?v=ci$i" || true)
+            mt=$(curl -sS -m 20 -H 'Cache-Control: no-cache' "$url/data/meta.json?v=ci$i" | python3 -c "import json,sys;print(json.load(sys.stdin).get('total'))" 2>/dev/null || echo x)
+            echo "try $i sneakers $c1 page2 $c2 sitemap $sbs wf $wf total $mt"
+            if [ "$c1" = "200" ] && [ "$c2" = "200" ] && [ "$sbs" = "959" ] && [ "$wf" = "404" ] && [ "$mt" = "34646" ]; then
+              if grep -q '265' /tmp/l1.html && grep -q '/browse/b/chanel/sneakers/2/' /tmp/l1.html && grep -q '25' /tmp/l2.html; then ok=yes; break; fi
+            fi
+            sleep 10
+          done
+          echo "live ok=$ok"
+          test "$ok" = yes
