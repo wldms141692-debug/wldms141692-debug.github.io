@@ -1,0 +1,208 @@
+name: sync1223
+# 1번 비비드 99b666300 (12-23 수리 ②·③ · 34,646건) → 우리 사이트 동기화
+# data(1번 checkout) + payload(browse·사이트맵·index.html·/p/ 스텁 1148)
+on:
+  push:
+    paths:
+      - '.github/workflows/sync1223.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync1223
+  cancel-in-progress: false
+
+env:
+  SITE: creme
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: 준비 — 기준 HEAD 확인 + 1번 data(99b666300) + 페이로드 내려받기
+        run: |
+          set -euo pipefail
+          base=$(git rev-parse HEAD^)
+          echo "base $base"
+          test "$base" = "02a0ebbc14f18e44d6c6314f42f0ae8752b54605" || { echo "base HEAD mismatch"; git log --oneline -3; exit 1; }
+          git config --global user.name "vivid-bot"
+          git config --global user.email "vivid-bot@users.noreply.github.com"
+          git remote add v1 https://github.com/6vividmk-ui/6vividmk-ui.github.io.git
+          git fetch --no-tags --filter=blob:none v1 99b6663004958481e089f89a22441adb214b1e91
+          test "$(git rev-parse FETCH_HEAD)" = "99b6663004958481e089f89a22441adb214b1e91"
+          git rm -rq --ignore-unmatch data
+          git checkout 99b6663004958481e089f89a22441adb214b1e91 -- data
+          git fetch --no-tags --depth 1 v1 refs/heads/sync1223p:refs/remotes/v1/pay
+          mkdir -p /tmp/pay
+          git show refs/remotes/v1/pay:payload-creme.tar.gz > /tmp/pay/payload.tar.gz
+          test "$(sha256sum /tmp/pay/payload.tar.gz | cut -d' ' -f1)" = "3f876e00617f2ff4d2c902e23941b1d59ce7c9d377bb63fcb4007df8efc3ba56"
+          tar -xzf /tmp/pay/payload.tar.gz -C /tmp/pay
+          python3 - <<'PY'
+          import json, hashlib, os, subprocess
+          man = json.load(open('/tmp/pay/_manifest.json', encoding='utf-8'))
+          assert man['site'] == 'creme', man['site']
+          assert man['n_files'] == 1283 and len(man['files']) == 1283, man['n_files']
+          assert len(man['removed_dirs']) == 7, man['removed_dirs']
+          for rel in man['files']:
+              assert os.path.isfile('/tmp/pay/' + rel), rel
+          m = json.load(open('data/meta.json', encoding='utf-8'))
+          print('meta', m['total'], m['updated'], m['latest'], m['feed'], m['light'])
+          assert m['total'] == 34646, m['total']
+          assert m['updated'] == '2026-12-23T03:13:46.742Z', m['updated']
+          assert m['light'] == {'tag': '2026-12-23T03:13:46.742Z', 'bucket': 64}, m['light']
+          assert m['latest'] == 1797940288, m['latest']
+          assert m['feed'] == {'all': 116, 'chunk': 300}, m['feed']
+          assert m['fewphoto']['count'] == 284, m['fewphoto']['count']
+          assert m['sizediff']['count'] == 13, m['sizediff']
+          g = {x['key']: x['count'] for x in m['groups']}
+          assert g == {'bag': 14912, 'clothes': 5358, 'shoes': 9306, 'wallet': 2104, 'watch': 445,
+                       'jewelry': 1114, 'hat': 1357, 'belt': 50}, g
+          rows = json.load(open('data/s-shoes.json', encoding='utf-8'))
+          assert sum(1 for r in rows if len(r) > 10 and r[10] == '운동화') == 1022
+          rc = json.load(open('data/s-clothes.json', encoding='utf-8'))
+          assert sum(1 for r in rc if len(r) > 10 and r[10] == '하의') == 400
+          out = subprocess.run(['git', 'status', '--porcelain', '-uall', '--', 'data'], capture_output=True, text=True).stdout
+          dp = sorted(ln[3:].split(' -> ')[-1].strip('"') for ln in out.splitlines() if ln.strip())
+          assert len(dp) == 644, len(dp)
+          assert hashlib.sha256('\n'.join(dp).encode('utf-8')).hexdigest() == '49d20bc8aea5fea0c67bc4dd7222ea346db41120e5ad81efe1c64887f6bb6deb', 'data changed paths differ'
+          print('data ok', len(dp))
+          PY
+
+      - name: 페이로드 반영(browse·사이트맵·index.html·/p/ 스텁) + 삭제 + 가드
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, shutil
+          man = json.load(open('/tmp/pay/_manifest.json', encoding='utf-8'))
+          for rel in man['files']:
+              src = '/tmp/pay/' + rel
+              dst = rel
+              os.makedirs(os.path.dirname(dst) or '.', exist_ok=True)
+              shutil.copyfile(src, dst)
+          print('copied', len(man['files']))
+          PY
+          for d in browse/b/bottega-veneta/necklace browse/b/bottega-veneta/sneakers browse/b/chanel/sneakers/2 browse/b/loro-piana/sneakers browse/b/manolo-blahnik/sneakers browse/b/prada/dress browse/b/saint-laurent/necklace; do git rm -rq --ignore-unmatch "$d" || rm -rf "$d"; done
+          python3 - <<'PY'
+          import subprocess, sys, collections, json, os, hashlib, glob
+          out = subprocess.run(['git', 'status', '--porcelain', '-uall'], capture_output=True, text=True).stdout
+          paths = []
+          for ln in out.splitlines():
+              if not ln.strip():
+                  continue
+              paths.append(ln[3:].split(' -> ')[-1].strip('"'))
+          SITEMAPS = ['sitemap.xml'] + ['sitemap-%d.xml' % i for i in range(1, 8)] + ['sitemap-browse.xml', 'sitemap-m.xml']
+          bad = []
+          for p in paths:
+              if p.startswith('data/'):
+                  continue
+              if p.startswith('p/') and p.endswith('/index.html'):
+                  continue
+              if p.startswith('browse/'):
+                  continue
+              if p == 'index.html' or p in SITEMAPS:
+                  continue
+              bad.append(p)
+          print('변경 경로', len(paths), dict(collections.Counter(p.split('/')[0] if '/' in p else p for p in paths)))
+          if bad:
+              print('BAD', bad[:10]); sys.exit(1)
+          dp = [p for p in paths if p.startswith('data/')]
+          pp = [p for p in paths if p.startswith('p/')]
+          bp = [p for p in paths if p.startswith('browse/')]
+          sp = [p for p in paths if p in SITEMAPS]
+          assert len(dp) == 644, len(dp)
+          assert len(pp) == 276, len(pp)
+          assert len(bp) == 1003, len(bp)
+          assert len(sp) == 10, len(sp)
+          assert [p for p in paths if p == 'index.html'] == ['index.html']
+          for d in ['browse/b/bottega-veneta/necklace', 'browse/b/bottega-veneta/sneakers', 'browse/b/chanel/sneakers/2', 'browse/b/loro-piana/sneakers', 'browse/b/manolo-blahnik/sneakers', 'browse/b/prada/dress', 'browse/b/saint-laurent/necklace']:
+              assert not os.path.exists(d), d
+          # index.html 검사: 칩 로직 포함 · 로즈골드 미적용 · 사이트 고유값 보존
+          idx = open('index.html', encoding='utf-8').read()
+          for k in ['refreshViewSub', 'subCountForView', 'viewBaseCount', 'keepView', 'SUBCAT_SLUG']:
+              assert k in idx, k
+          for k in ['#D9A38E', '#C98A76', '#0B0A0B', '--rose-grad']:
+              assert k not in idx, ('rose-gold?', k)
+          for k in ['wldms141692-debug.github.io', 'index, follow', 'STAT_BOT_RE', 'contact.js']:
+              assert k in idx or k == 'index, follow', k
+          # browse 검사
+          t = open('browse/index.html', encoding='utf-8').read()
+          assert '34,646건' in t and '33,832' not in t
+          assert '34,646건' in open('browse/73/index.html', encoding='utf-8').read()
+          sb = open('sitemap-browse.xml', encoding='utf-8').read()
+          assert sb.count('<loc>') == 958, sb.count('<loc>')
+          sm = ''.join(open('sitemap-%d.xml' % i, encoding='utf-8').read() for i in range(1, 8))
+          assert sm.count('/p/') == 34646, sm.count('/p/')
+          assert '/p/1080_1/' in sm and '/p/1080_161/' in sm
+          for bad_id in ['118_9932', '21_2491', '34_593', '1015_2', '1027_6', '157_12070']:
+              assert '/p/%s/' % bad_id not in sm, bad_id
+          # 스텁 표본
+          st = open('p/49_633/index.html', encoding='utf-8').read()
+          assert '루이비통 신발' in st and 'LOUIS VUITTON' in st and 'wldms141692-debug.github.io' in st, 'stub 49_633'
+          assert '미러급' in st and '하이엔드 레플리카' in st and '해외최상급' in st and '최상위' in st
+          assert '"@type": "Product"' not in st and '6vividmk-ui.github.io' not in st
+          dirs = len([d for d in os.listdir('p') if os.path.isdir(os.path.join('p', d))])
+          total = json.load(open('data/meta.json', encoding='utf-8'))['total']
+          print('meta total', total, '/ p dirs', dirs)
+          assert total == dirs == 34646, (total, dirs)
+          print('가드 통과')
+          PY
+
+      - name: 커밋·푸시
+        run: |
+          set -euo pipefail
+          if [ -n "$(git status --porcelain -- data p browse index.html sitemap.xml sitemap-1.xml sitemap-2.xml sitemap-3.xml sitemap-4.xml sitemap-5.xml sitemap-6.xml sitemap-7.xml sitemap-browse.xml sitemap-m.xml)" ]; then
+            git add -A -- data p browse index.html sitemap.xml sitemap-1.xml sitemap-2.xml sitemap-3.xml sitemap-4.xml sitemap-5.xml sitemap-6.xml sitemap-7.xml sitemap-browse.xml sitemap-m.xml
+            git commit -q -m "12/23 수리 동기화: 1번 99b666300 (34,646건) — 사이즈·분류·운동화·중복사진·브랜드 정리 · 세부분류 칩 로직 · sitemap-1..7·/browse/ 최신화 (신상 1080 포함·삭제 44 제외)" --no-verify
+            for i in 1 2 3; do
+              if git push origin HEAD:main; then break; fi
+              echo "push 재시도 $i"; sleep 5
+              git pull --rebase origin main || true
+            done
+          else
+            echo "바꿀 것 없음 — 이미 반영됨"
+          fi
+          echo "HEAD $(git rev-parse HEAD)"
+
+      - name: 임시 워크플로 삭제
+        run: |
+          set -euo pipefail
+          if [ -f .github/workflows/sync1223.yml ]; then
+            git rm -q .github/workflows/sync1223.yml
+            git commit -q -m "임시 동기화 워크플로 제거 [skip ci]" --no-verify
+            for i in 1 2 3; do
+              if git push origin HEAD:main; then break; fi
+              sleep 5
+              git pull --rebase origin main || true
+            done
+          fi
+          echo "FINAL $(git rev-parse HEAD)"
+
+      - name: 라이브 반영 확인 (meta·/p/ 스텁·browse 건수·삭제 404·워크플로 404, 최대 40회)
+        run: |
+          set -euo pipefail
+          url="https://wldms141692-debug.github.io"
+          ok=no
+          for i in $(seq 1 40); do
+            code=$(curl -sS -m 20 -o /tmp/live_meta.json -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/data/meta.json?v=ci$(date +%s)$i" || true)
+            mt=$(python3 -c "import json;print(json.load(open('/tmp/live_meta.json')).get('total'))" 2>/dev/null || echo x)
+            mu=$(python3 -c "import json;print(json.load(open('/tmp/live_meta.json')).get('updated'))" 2>/dev/null || echo x)
+            ml=$(python3 -c "import json;print(json.load(open('/tmp/live_meta.json')).get('light',{}).get('tag'))" 2>/dev/null || echo x)
+            sc=$(curl -sS -m 20 -o /tmp/live_stub.html -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/p/49_633/?v=ci$(date +%s)$i" || true)
+            bc=$(curl -sS -m 20 -o /tmp/live_browse.html -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/browse/?v=ci$(date +%s)$i" || true)
+            g1=$(curl -sS -m 20 -o /dev/null -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/browse/b/prada/dress/?v=ci$(date +%s)$i" || true)
+            wf=$(curl -sS -m 20 -o /dev/null -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/.github/workflows/sync1223.yml?v=ci$(date +%s)$i" || true)
+            echo "try $i meta $code $mt $mu $ml stub $sc browse $bc gone $g1 wf $wf"
+            if [ "$code" = "200" ] && [ "$mt" = "34646" ] && [ "$mu" = "2026-12-23T03:13:46.742Z" ] && [ "$ml" = "2026-12-23T03:13:46.742Z" ] && [ "$sc" = "200" ] && [ "$bc" = "200" ] && [ "$g1" = "404" ] && [ "$wf" = "404" ]; then
+              if grep -q '루이비통 신발' /tmp/live_stub.html && grep -q '34,646건' /tmp/live_browse.html; then ok=yes; break; fi
+            fi
+            sleep 10
+          done
+          echo "live ok=$ok"
+          test "$ok" = yes
