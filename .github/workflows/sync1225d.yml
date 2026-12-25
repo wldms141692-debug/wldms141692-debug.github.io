@@ -1,0 +1,208 @@
+name: sync1225d
+# 1번 비비드 49ad3a390(상품명 810건 교정) → 우리 사이트 동기화
+on:
+  push:
+    paths:
+      - '.github/workflows/sync1225d.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync1225d
+  cancel-in-progress: false
+
+env:
+  SITE: creme
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 6
+
+      - name: 준비 — 기준 HEAD 확인 + 페이로드 내려받기
+        run: |
+          set -euo pipefail
+          ok=no
+          for c in HEAD^ HEAD^^ HEAD^^^ HEAD^^^^; do
+            if [ "$(git rev-parse $c 2>/dev/null || true)" = "0ec79ec571a4eaadb32f4d27ef80e162d9b539dc" ]; then ok=yes; break; fi
+          done
+          if [ "$ok" != yes ]; then echo "base HEAD mismatch"; git log --oneline -5; exit 1; fi
+          echo "base=0ec79ec571a4eaadb32f4d27ef80e162d9b539dc ok"
+          git config --global user.name "vivid-bot"
+          git config --global user.email "vivid-bot@users.noreply.github.com"
+          git remote add v1 https://github.com/6vividmk-ui/6vividmk-ui.github.io.git
+          git fetch --no-tags --depth 1 v1 refs/heads/sync1225dp:refs/remotes/v1/pay
+          mkdir -p /tmp/pay
+          git show refs/remotes/v1/pay:payload-creme.tar.gz > /tmp/pay/payload.tar.gz
+          test "$(sha256sum /tmp/pay/payload.tar.gz | cut -d' ' -f1)" = "db6d6a4d32a1ce88105dc4ffcb6577bec4c06c11055f7e7dca3a9a9c841d1916"
+          tar -xzf /tmp/pay/payload.tar.gz -C /tmp/pay
+          python3 - <<'PY'
+          import json, os, hashlib
+          man = json.load(open('/tmp/pay/_manifest.json', encoding='utf-8'))
+          assert man['site'] == 'creme', man['site']
+          assert man['n_files'] == 232 and len(man['files']) == 232, man['n_files']
+          assert man['n_remove'] == 0 and man['remove'] == []
+          assert hashlib.sha256('\n'.join(man['files']).encode()).hexdigest() == '8f690155bc829508fa318c0d76df52252eed009a0a3b0ebd02df1817fe807763'
+          for rel in man['files']:
+              assert os.path.isfile('/tmp/pay/' + rel), rel
+          print('payload ok', len(man['files']))
+          PY
+
+      - name: 페이로드 반영 + 가드
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, shutil
+          man = json.load(open('/tmp/pay/_manifest.json', encoding='utf-8'))
+          for rel in man['files']:
+              src = '/tmp/pay/' + rel
+              dst = rel
+              os.makedirs(os.path.dirname(dst) or '.', exist_ok=True)
+              shutil.copyfile(src, dst)
+          print('copied', len(man['files']))
+          PY
+          python3 - <<'PY'
+          import subprocess, collections, json, os, hashlib, re
+          man = json.load(open('/tmp/pay/_manifest.json', encoding='utf-8'))
+          out = subprocess.run(['git', 'status', '--porcelain', '-uall'], capture_output=True, text=True).stdout
+          chg = set(); dele = set()
+          for ln in out.splitlines():
+              if not ln.strip(): continue
+              st = ln[:2]; p = ln[3:].split(' -> ')[-1].strip('"')
+              if 'D' in st: dele.add(p)
+              else: chg.add(p)
+          assert chg == set(man['files']), ('changed paths differ', len(chg), len(man['files']), sorted(chg ^ set(man['files']))[:10])
+          assert dele == set(), ('unexpected deletions', sorted(dele)[:10])
+          print('변경 경로', len(chg), '삭제 경로', len(dele))
+          def sha(p): return hashlib.sha256(open(p,'rb').read()).hexdigest()
+          exp = {'index.html': 'c96e03ac1f910e266c6479e39df2e2264a167270e1715338fea4caaa1755bc0f', 'data/meta.json': '346dc91064ae64102b5d896e899a6e7c2b1c364466b01b05f8657a58362b5aa5', 'data/s-bag.json': 'eb5d70c9197fa8e33fdad4ea68d773dd2d27dfbb28a47113f58951b03fa338d1', 'data/s-clothes.json': '365611bb265d76ed38c71298ed1660a6078ae03002d12c5260fc3a6a346d87f6', 'data/s-shoes.json': '3bb7aea602690b14005605b448197d4b1822e0fe43d3f1539f3321896f08f723', 'data/s-wallet.json': '2d1cf3d338b08eb39a77bb339adb50f6c123e54f157f99150bb1024a95417eb4', 'data/s-watch.json': 'a82a5b9687b881c0ae954aab2de77e747cfb0c46aff1a6f768364a1a10250f39', 'data/edited.json': 'c09fd77ffe5ca71a4134666a8689767486798f374d916343677565ff92b9e0eb', 'data/moved.json': '3b0ccc24a627ac38c4e5b4fcfaf522550c76b8e02321baae717c03e5dd1c0ebc', 'data/t/ysl-0.json': 'ae1d6913a6e284cec0e251cde08c3b8e38453339ba01e04e43eeca58f58b4534', 'data/t/loewe-0.json': 'fc8a5f0f64dfd0607c232129d16258d0aeade386384843f6c0b3dd609429fb41', 'data/c/loewe-0.json': '928168d692a3947ba300660603bd2f3af15a597b958dbf871e9814ee4647e066', 'data/c/ysl-0.json': '0ab602b38b5bd63ef97f4c3fdb588a195f47dc02e6d2128d089bc62a46492a52', 'data/pi/22.json': '2af9cc06132ea1327616e6ea1af9c33b20fd137f143f274485d4289845b8a002', 'data/pi/40.json': 'd8433f52f8a2bc10f2db3c3fd2af6f4cd6020168919df06a659c373ea59d5d9a', 'data/pi/41.json': '83a835635a2574254f694573c00579ad588765021d7516685f868fba351e3a2a', 'data/pi/59.json': '102df3657d480c5763e16e0c8567081db0b4b5a09ad4a22df86cfd78083bd0ec', 'data/nx.json': '00fd652f075503ef0bd1670779191e9894cbef20b6cc2eaa02af6e9a6a5bf751', 'browse/index.html': 'c70a8a55fd1d7501b4ade2aa3ca9143f338f897425a800200d9333a8c8e524f1', 'browse/b/chanel/dress/index.html': 'ce6a504d79e4701306bc7edf8de351b085f666ec67b0393172b3815c00eeb66b', 'browse/b/chanel/index.html': '9157fb7a95020a142f18aea434e343c82d97f6fffc5f202afae25aa394e55296', 'browse/m/chanel-22/index.html': 'a567a75310a15b2266e87fa130d8fb91684c5015fc8a1f5fc84a3651ce98a229', 'sitemap-1.xml': 'e2e5b25cc31043c436b09c6509860ac2118ce39ce2645993be71d3c866729508', 'sitemap-browse.xml': '0a15a5be35e49a44d65c844239fec0cd3e21140a587cd5399a3586bba9d93744', 'sitemap-m.xml': 'ce50087e0efbd29c342379bb2c38f78c7711f131ab196a20b6af77480eada656', 'sitemap.xml': '4554b9c60bcefe2e55db0396e229b2ecf9dc4f76f0f83b908736feed86f5a3ee', 'p/1005_22/index.html': '6454b9b698a87b9e75fdca5d57bf95c6e381d2cb8e76d88f742aa7777b07595d', 'p/1005_23/index.html': '42a8c3437291b4062f5e093018b5718c3828711f89df4538ab0aede942299bb2', 'p/25_4/index.html': '4068a191432ed37400a5de658da6dc04db94cfc6841b3c906a3359d805874c25', 'p/55_34/index.html': '39d09746e8b98e08367267e2b675fbcbe143b161227e5031da2d300ea0b71ed9', 'p/99_10902/index.html': 'e73600c8fd97123cc6b47ef6ba0e6e9ed3b2e4aad4acf7345daa4d8b7a873cc1', 'p/31_405/index.html': 'c09df26e643b955fd19f573c7d66a90f21b251fe03c9ce412d6de7c3eb012986', 'p/32_3/index.html': 'e93b38564a8b287c8c73bb4f97f6d974a8b5284b2ab8efd6829a9e70d25d6206', 'p/99_11222/index.html': '47fa2d2b5c9754327081f621c0dad823a00f443d472e189ecaad56ff208f25b7', 'p/56_140/index.html': '1f103daf062ed55d96c88ac023351a61447e7c59b0c8b409390616a1f5595771', 'p/1004_8/index.html': '92b801ee8e777cfbb198a6a20b63a215762ab5b4ad9740b3be24bb3b26af441e', 'p/1082_1/index.html': 'e2d64153c9be30c809943c8d31a52b2cb53c411958841ab9070a2605622f2704', 'p/100_92/index.html': '6449cb9f5eaae1a990490cf6496a6f51fab36d693b63d6b30f82d0d6ad4638bd', 'p/21_170/index.html': '43a75611bcf72dd22066dd9b90c82b3fe2efae1b0bd99aa2fb9c1598b8c18b09'}
+          for k,v in exp.items():
+              assert sha(k) == v, ('sha', k, sha(k)[:16], v[:16])
+          # data — 1번 49ad3a390 meta
+          m = json.load(open('data/meta.json', encoding='utf-8'))
+          assert m['total'] == 34827, m['total']
+          assert m['updated'] == '2026-12-25T05:04:58.989Z', m['updated']
+          assert m['latest'] == 1798098263, m['latest']
+          assert m['light']['v'] == 2 and m['light']['bucket'] == 64, m['light']
+          assert m['light']['tag'] == '2026-12-25T05:04:58.989Z', m['light']['tag']
+          assert 'stale' not in m['light'], m['light']
+          assert m['feed'] == {'all': 118, 'chunk': 300}, m['feed']
+          assert m['fewphoto']['count'] == 4 and m['sizediff']['count'] == 0
+          g = {x['key']: x['count'] for x in m['groups']}
+          assert g == {'bag': 14826, 'clothes': 5381, 'shoes': 9383, 'wallet': 2253, 'watch': 445,
+                       'jewelry': 1120, 'hat': 1362, 'belt': 57}, g
+          bc = {x['slug']: x['count'] for x in m['categories']}
+          assert bc.get('ysl') == 1056 and bc.get('loewe') == 331, (bc.get('ysl'), bc.get('loewe'))
+          mvj = json.load(open('data/moved.json', encoding='utf-8'))
+          assert mvj['updated'] == '2026-12-25T04:49:46.000Z', mvj['updated']
+          assert mvj['items'][0]['i'] == '1005_23' and mvj['items'][0]['from'] == 'ysl' and mvj['items'][0]['to'] == 'loewe', mvj['items'][0]
+          assert mvj['items'][1]['i'] == '1005_22' and mvj['items'][1]['to'] == 'loewe' and mvj['items'][1]['d'] == '505361', mvj['items'][1]
+          edj = json.load(open('data/edited.json', encoding='utf-8'))['items']
+          assert edj['505360']['x'] == 'loewe' and edj['505361']['x'] == 'loewe'
+          sb = json.load(open('data/s-bag.json', encoding='utf-8'))
+          c = collections.Counter(r[10] if len(r) > 10 else '' for r in sb)
+          assert len(sb) == 14826
+          assert c == {'숄더·크로스·토트': 14316, '클러치': 272, '백팩': 221, '': 17}, c
+          amb = json.load(open('data/ambiguous.json', encoding='utf-8'))
+          cg = collections.Counter(x.get('g') for x in amb['items'])
+          assert len(amb['items']) == 3964 and cg == {'clothes': 2168, 'shoes': 1717, 'bag': 79}, cg
+          # index.html — 손대지 않음(sha 가드) + 고유 테마 확인
+          idx = open('index.html', encoding='utf-8').read()
+          for k in ['wldms141692-debug.github.io', 'index, follow', 'contact.js', 'CREME BOUTIQUE', '크렘 부티크']:
+              assert k in idx, ('theme?', k)
+          for k in ['6vividmk-ui', '34,677', '34,646', '34,828']:
+              assert k not in idx, ('forbidden?', k)
+          # /p/ — 로에베 이동 2건 + 보호 34건 상품명 + 관련상품 이웃 65
+          def title_of(p):
+              s = open(p, encoding='utf-8').read()
+              mm = re.search(r'<title>(.*?)</title>', s, re.S)
+              return (mm.group(1) if mm else ''), s
+          t, s22 = title_of('p/1005_22/index.html')
+          assert 'LOEWE' in t and '로에베 가방' in t and 'SAINT LAURENT' not in s22 and '생로랑' not in s22, t
+          t, s23 = title_of('p/1005_23/index.html')
+          assert 'LOEWE' in t and '로에베 가방' in t and 'SAINT LAURENT' not in s23 and '생로랑' not in s23, t
+          t, _ = title_of('p/25_4/index.html'); assert '구찌 마몽' in t and '구찌 마몬트' not in t, t
+          t, _ = title_of('p/55_34/index.html'); assert '더 로우 마고' in t and '더로우 마고' not in t, t
+          t, _ = title_of('p/99_10902/index.html'); assert '보테가 베네타 지갑' in t, t
+          t, _ = title_of('p/31_405/index.html'); assert '루이비통 카퓌신' in t and '카푸신' not in t, t
+          t, _ = title_of('p/32_3/index.html'); assert '메종 마르지엘라 호보백' in t, t
+          t, _ = title_of('p/99_11222/index.html'); assert '파텍 필립 시계' in t, t
+          _, n56 = title_of('p/56_140/index.html')
+          assert '보테가 베네타 지갑</span>' in n56 and '보테가 지갑</span>' not in n56
+          _, n1004 = title_of('p/1004_8/index.html')
+          assert '로에베 가방</span>' in n1004
+          for pid in ['1005_22', '1005_23', '25_4', '99_10902', '56_140', '1004_8', '1082_1', '100_92', '21_170']:
+              s = open('p/%s/index.html' % pid, encoding='utf-8').read()
+              assert 'content="index, follow"' in s and 'noindex' not in s, ('robots', pid)
+              assert '<link rel="canonical" href="https://wldms141692-debug.github.io/p/%s/">' % pid in s, ('canonical', pid)
+              assert '6vividmk-ui' not in s, ('domain?', pid)
+              assert 'CREME BOUTIQUE' in s or '크렘 부티크' in s, ('sitename?', pid)
+          dirs = len([d for d in os.listdir('p') if os.path.isdir(os.path.join('p', d))])
+          assert dirs == 34827, dirs
+          # 사이트맵 — URL 변화 0
+          sm = ''.join(open('sitemap-%d.xml' % i, encoding='utf-8').read() for i in range(1, 8))
+          assert sm.count('/p/') == 34827, sm.count('/p/')
+          assert sm.count('<loc>') == 34827 + 2, sm.count('<loc>')
+          assert open('sitemap-browse.xml', encoding='utf-8').read().count('<loc>') == 951
+          assert open('sitemap-m.xml', encoding='utf-8').read().count('<loc>') == 121
+          print('가드 통과', len(chg))
+          PY
+
+      - name: 커밋·푸시
+        run: |
+          set -euo pipefail
+          if [ -n "$(git status --porcelain)" ]; then
+            git add -A
+            git commit -q -m "12/25 1번 b7d2bd6f4 동기화 (로에베 가방 2건 이동 반영 + 보호 34건 상품명 한글 공식명 — data 129·p 101(직접 36+관련상품 65) · index·browse·사이트맵 불변)" --no-verify
+            for i in 1 2 3; do
+              if git push origin HEAD:main; then break; fi
+              echo "push 재시도 $i"; sleep 5
+              git pull --rebase origin main || true
+            done
+          else
+            echo "바꿀 것 없음 — 이미 반영됨"
+          fi
+          echo "HEAD $(git rev-parse HEAD)"
+
+      - name: 임시 워크플로 삭제
+        run: |
+          set -euo pipefail
+          if [ -f .github/workflows/sync1225d.yml ]; then
+            git rm -q .github/workflows/sync1225d.yml
+            git commit -q -m "임시 동기화 워크플로 제거 [skip ci]" --no-verify
+            for i in 1 2 3; do
+              if git push origin HEAD:main; then break; fi
+              sleep 5
+              git pull --rebase origin main || true
+            done
+          fi
+          echo "FINAL $(git rev-parse HEAD)"
+
+      - name: 라이브 반영 확인 (meta·상품명·인덱스·삭제json·워크플로 404, 최대 40회)
+        run: |
+          set -euo pipefail
+          url="https://wldms141692-debug.github.io"
+          ok=no
+          for i in $(seq 1 40); do
+            code=$(curl -sS -m 20 -o /tmp/live_meta.json -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/data/meta.json?notrack=1&v=ci$(date +%s)$i" || true)
+            mu=$(python3 -c "import json;print(json.load(open('/tmp/live_meta.json')).get('updated'))" 2>/dev/null || echo x)
+            mt=$(python3 -c "import json;print(json.load(open('/tmp/live_meta.json')).get('total'))" 2>/dev/null || echo x)
+            ic=$(curl -sS -m 20 -o /tmp/live_idx.html -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/?notrack=1&v=ci$(date +%s)$i" || true)
+            dc=$(curl -sS -m 20 -o /tmp/live_del.json -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/deleted.json?notrack=1&v=ci$(date +%s)$i" || true)
+            sc=$(curl -sS -m 20 -o /tmp/live_stub.html -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/p/1005_22/?notrack=1&v=ci$(date +%s)$i" || true)
+            sc2=$(curl -sS -m 20 -o /tmp/live_stub2.html -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/p/25_4/?notrack=1&v=ci$(date +%s)$i" || true)
+            wf=$(curl -sS -m 20 -o /dev/null -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/.github/workflows/sync1225d.yml?v=ci$(date +%s)$i" || true)
+            echo "try $i meta $code $mt $mu idx $ic del $dc stub $sc $sc2 wf $wf"
+            if [ "$code" = "200" ] && [ "$mt" = "34827" ] && [ "$mu" = "2026-12-25T05:04:58.989Z" ] && [ "$ic" = "200" ] && [ "$dc" = "200" ] && [ "$sc" = "200" ] && [ "$sc2" = "200" ] && [ "$wf" = "404" ]; then
+              if grep -q 'LOEWE' /tmp/live_stub.html && grep -q '로에베 가방' /tmp/live_stub.html && ! grep -q 'SAINT LAURENT' /tmp/live_stub.html && grep -q '구찌 마몽' /tmp/live_stub2.html && grep -q 'CREME BOUTIQUE' /tmp/live_stub.html && grep -q 'manifest.json' /tmp/live_idx.html; then ok=yes; break; fi
+            fi
+            sleep 10
+          done
+          echo "live ok=$ok"
+          test "$ok" = yes
