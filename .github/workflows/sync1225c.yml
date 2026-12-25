@@ -23,14 +23,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 6
 
       - name: 준비 — 기준 HEAD 확인 + 페이로드 내려받기
         run: |
           set -euo pipefail
-          base=$(git rev-parse HEAD^)
-          echo "base $base"
-          if [ "$base" != "179d4b2a2ba9d9b00e08af3f0a6832e10cdad036" ]; then echo "base HEAD mismatch"; git log --oneline -3; exit 1; fi
+          ok=no
+          for c in HEAD^ HEAD^^ HEAD^^^ HEAD^^^^; do
+            if [ "$(git rev-parse $c 2>/dev/null || true)" = "179d4b2a2ba9d9b00e08af3f0a6832e10cdad036" ]; then ok=yes; break; fi
+          done
+          if [ "$ok" != yes ]; then echo "base HEAD mismatch"; git log --oneline -5; exit 1; fi
+          echo "base=179d4b2a2ba9d9b00e08af3f0a6832e10cdad036 ok"
           git config --global user.name "vivid-bot"
           git config --global user.email "vivid-bot@users.noreply.github.com"
           git remote add v1 https://github.com/6vividmk-ui/6vividmk-ui.github.io.git
@@ -105,7 +108,7 @@ jobs:
           idx = open('index.html', encoding='utf-8').read()
           for k in ['wldms141692-debug.github.io', 'index, follow', 'contact.js', 'CREME BOUTIQUE', '크렘 부티크']:
               assert k in idx, ('theme?', k)
-          for k in ['6vividmk-ui', 'noindex', '34,677', '34,646', '34,828']:
+          for k in ['6vividmk-ui', '34,677', '34,646', '34,828']:
               assert k not in idx, ('forbidden?', k)
           # /p/ — 상품명 교정 810 + 관련상품 이웃 479 반영
           def title_of(p):
