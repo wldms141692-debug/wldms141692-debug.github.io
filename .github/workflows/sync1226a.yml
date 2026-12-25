@@ -131,10 +131,14 @@ jobs:
               return open(p, encoding='utf-8').read()
           s237 = rd('p/1083_237/index.html')
           assert 'i1797913849432_8956_0_1.jpg' in s237 and 'i1797913850125_5666_0_0.jpg' not in s237, '1083_237 cover'
-          for pid in ['1081_140', '1083_188']:
-              assert '루이비통 오디세이' in rd('p/%s/index.html' % pid), ('오디세이', pid)
-          for pid in ['1079_1', '1083_17']:
-              assert 'i1797913849432_8956_0_1.jpg' in rd('p/%s/index.html' % pid), ('neighbor cover', pid)
+          ody = ['1079_1', '1079_2', '1079_3', '1081_140', '1081_141', '1081_142', '1081_143', '1081_146',
+                 '1081_147', '1081_148', '1083_188', '1083_189', '1083_190', '1083_191']
+          cov = ['1083_17', '1083_18', '1083_19', '1083_20', '1083_21', '1083_236', '1083_237']
+          for pid in ody:
+              assert '루이비통 오디세이' in rd('p/%s/index.html' % pid), ('odyssey', pid)
+          for pid in cov:
+              assert 'i1797913849432_8956_0_1.jpg' in rd('p/%s/index.html' % pid), ('cover', pid)
+          assert 'i1797913850125_5666_0_0.jpg' not in s237, 'old cover'
           for pid in ['1083_237', '1081_140', '1083_188', '1079_1', '1083_17', '1083_58', '1082_1']:
               s = rd('p/%s/index.html' % pid)
               assert 'content="index, follow"' in s and 'noindex' not in s, ('robots', pid)
