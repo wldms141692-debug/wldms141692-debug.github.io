@@ -101,55 +101,6 @@
     word-break:keep-all;
   }
 
-  /* ── 친구추가 1만원 할인 배너 ── */
-  .offer{
-    margin:22px 0 0;
-    padding:19px 16px 17px;
-    border-radius:2px;
-    background:var(--ink);
-    color:#FFF7EC;
-    text-align:center;
-    box-shadow:0 8px 22px rgba(42,33,26,.16);
-  }
-  .offer-label{
-    display:inline-block;
-    font-family:"Cormorant Garamond",Georgia,serif;
-    font-size:11px;
-    font-weight:600;
-    letter-spacing:.26em;
-    text-indent:.26em;
-    color:rgba(255,247,236,.55);
-  }
-  .offer-main{
-    margin:7px 0 0;
-    font-family:"Gowun Batang",Georgia,serif;
-    font-size:24px;
-    line-height:1.35;
-    font-weight:700;
-    letter-spacing:-.03em;
-    word-break:keep-all;
-  }
-  .offer-main em{
-    font-style:normal;
-    display:inline-block;
-    margin:2px 0 2px 2px;
-    padding:1px 9px 3px;
-    border-radius:2px;
-    background:var(--kakao);
-    color:var(--kakao-ink);
-    font-size:26px;
-    font-weight:700;
-    letter-spacing:-.02em;
-    vertical-align:middle;
-  }
-  .offer-sub{
-    margin:8px 0 0;
-    font-size:12px;
-    line-height:1.6;
-    color:rgba(255,247,236,.66);
-    word-break:keep-all;
-  }
-
   /* ── id card ── */
   .idcard{
     margin:22px 0 0;
@@ -415,9 +366,6 @@
 
   @media (max-height:700px){
     .wrap{padding-top:2px;}
-    .offer{margin-top:18px;padding:15px 14px 14px;}
-    .offer-main{font-size:22px;}
-    .offer-main em{font-size:24px;}
     .stepsbox,.qrbox{margin-top:22px;padding-top:18px;}
   }
   @media (prefers-reduced-motion:reduce){
@@ -431,12 +379,6 @@
   <p class="brand-ko">크렘 부티크</p>
   <h1>크렘 부티크 문의하기</h1>
   <p class="lead">아래 버튼을 누르면 카카오톡 아이디가 자동 복사되고<br>카카오톡이 열립니다.</p>
-
-  <section class="offer" aria-label="카카오톡 친구 추가 할인 안내">
-    <span class="offer-label">FRIEND EVENT</span>
-    <p class="offer-main">친구 추가 시 <em>1만원 할인</em></p>
-    <p class="offer-sub">카카오톡 친구 추가하고 문의하면 1만원 할인해 드려요</p>
-  </section>
 
   <section class="idcard" aria-label="카카오톡 아이디">
     <span class="idlabel">KAKAO ID</span>
