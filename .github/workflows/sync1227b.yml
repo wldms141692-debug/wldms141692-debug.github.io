@@ -30,9 +30,9 @@ jobs:
         run: |
           set -euo pipefail
           ok=no
-          for i in $(seq 1 19); do
-            c=$([ "$i" = 1 ] && echo HEAD || echo "HEAD~$i")
-            if [ "$(git rev-parse $c 2>/dev/null || true)" = "202d2450d48c102d1c3b575fcff9115083fe7080" ]; then ok=yes; break; fi
+          for i in $(seq 0 19); do
+            if [ "$i" = 0 ]; then c=HEAD; else c="HEAD~$i"; fi
+            if [ "$(git rev-parse "$c" 2>/dev/null || true)" = "202d2450d48c102d1c3b575fcff9115083fe7080" ]; then ok=yes; break; fi
           done
           if [ "$ok" != yes ]; then echo "base HEAD mismatch"; git log --oneline -8; exit 1; fi
           echo "base=202d2450d48c102d1c3b575fcff9115083fe7080 ok"
