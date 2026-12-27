@@ -1,0 +1,383 @@
+name: sync1228a
+# 1번 비비드 877bcc02d(36,161건·신상 598건·삭제 3건) 동기화 + /p/ 정적 한국어 본문 + 속도 수리 3건 + ab-min + 안경·선글라스 허브 11쪽 + 사이트맵
+on:
+  push:
+    paths:
+      - '.github/workflows/sync1228a.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync1228a
+  cancel-in-progress: false
+
+env:
+  SITE: creme
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 20
+
+      - name: 준비 — 기준 HEAD 확인 + 페이로드 내려받기
+        run: |
+          set -euo pipefail
+          ok=no
+          for i in $(seq 0 19); do
+            if [ "$i" = 0 ]; then c=HEAD; else c="HEAD~$i"; fi
+            if [ "$(git rev-parse "$c" 2>/dev/null || true)" = "f56112a514108e88d0b6001b47293c49f2aae9b5" ]; then ok=yes; break; fi
+          done
+          if [ "$ok" != yes ]; then echo "base HEAD mismatch"; git log --oneline -8; exit 1; fi
+          echo "base=f56112a514108e88d0b6001b47293c49f2aae9b5 ok"
+          git config --global user.name "vivid-bot"
+          git config --global user.email "vivid-bot@users.noreply.github.com"
+          git remote add v1 https://github.com/6vividmk-ui/6vividmk-ui.github.io.git
+          git fetch --no-tags --depth 1 v1 refs/heads/sync1228ap:refs/remotes/v1/pay
+          mkdir -p /tmp/pay/site
+          git show refs/remotes/v1/pay:data.tar.gz > /tmp/pay/data.tar.gz
+          git show refs/remotes/v1/pay:site-creme.tar.gz > /tmp/pay/site.tar.gz
+          test "$(sha256sum /tmp/pay/data.tar.gz | cut -d' ' -f1)" = "dac6e7f299b6b4d7e0e50aea2697445bc72ed5c2397e73070e2a7d7c6f97b637"
+          test "$(sha256sum /tmp/pay/site.tar.gz | cut -d' ' -f1)" = "6134309ae2b374f56142ba1f08dc4f39bdfa4b344e2d44fe3af909fd589b1e54"
+          tar -xzf /tmp/pay/data.tar.gz -C /tmp/pay
+          tar -xzf /tmp/pay/site.tar.gz -C /tmp/pay/site
+          python3 - <<'PY'
+          import json, os
+          sm = json.load(open('/tmp/pay/_shared_manifest.json', encoding='utf-8'))
+          man = json.load(open('/tmp/pay/site/_manifest.json', encoding='utf-8'))
+          assert len(sm['data_files']) == 719, len(sm['data_files'])
+          assert man['site'] == 'creme' and man['n_files'] == 17, (man.get('site'), man.get('n_files'))
+          for rel in sm['data_files']:
+              assert os.path.isfile('/tmp/pay/' + rel), rel
+          for rel in man['files']:
+              assert os.path.isfile('/tmp/pay/site/' + rel), rel
+          print('payload ok', len(sm['data_files']), len(man['files']))
+          PY
+
+      - name: 데이터·편집본 반영 + /p/ 36,161장 재렌더 (신상 598 본문 포함 · 삭제 3건 제거)
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, shutil
+          sm = json.load(open('/tmp/pay/_shared_manifest.json', encoding='utf-8'))
+          man = json.load(open('/tmp/pay/site/_manifest.json', encoding='utf-8'))
+          for rel in sm.get('deletes') or []:
+              if os.path.isfile(rel):
+                  os.remove(rel)
+                  print('deleted', rel)
+          for rel in sm['data_files']:
+              os.makedirs(os.path.dirname(rel) or '.', exist_ok=True)
+              shutil.copyfile('/tmp/pay/' + rel, rel)
+          for rel in man['files']:
+              os.makedirs(os.path.dirname(rel) or '.', exist_ok=True)
+              shutil.copyfile('/tmp/pay/site/' + rel, rel)
+          print('copied data', len(sm['data_files']), 'site', len(man['files']))
+          PY
+          python3 /tmp/pay/tools/render_stubs_action.py --site creme --root . --sc /tmp/pay/sc --tpl /tmp/pay/tpl/creme_1080_1.html --out /tmp/render_result.json
+
+      - name: 가드 검증 (경로·데이터·스텁·본문·허브·사이트맵·index·불변·링크)
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, subprocess, collections, hashlib, re, glob
+
+          def sha256f(p):
+              h = hashlib.sha256()
+              with open(p, 'rb') as f:
+                  for b in iter(lambda: f.read(1 << 20), b''):
+                      h.update(b)
+              return h.hexdigest()
+
+          def gitsha(p):
+              b = open(p, 'rb').read()
+              return hashlib.sha1(b'blob %d\0' % len(b) + b).hexdigest()
+
+          sm = json.load(open('/tmp/pay/_shared_manifest.json', encoding='utf-8'))
+          man = json.load(open('/tmp/pay/site/_manifest.json', encoding='utf-8'))
+          rr = json.load(open('/tmp/render_result.json', encoding='utf-8'))
+          EXP = {'sample_sha': {'1083_168': '8600496354a97d7dac349d3997a8ef9c8c20826f', '3_8': '99caf286c92a36f62e6bc63f22e3f05b44d20ff7', '1084_1': 'b317ade8d20083ab9df12bc404b13847708b71ca', '1084_33': '5c11af57908c04ec12ce2d46661ac3142b7bc46f', '1084_205': 'c746815b08402846d5a22a66438f038fc6ed089b', '17_51': '5f67aa9df83a80c1422670dfd67f94319c8263b4', '20_126': '0d0c7f1ea2d2d6f4172ec925d43c5274d86b247b', '1042_1': '94de1999d49a3ee0e90d6394bb94f3fb15c6c259', '1010_1': 'd4c394d79b044a2bda21964800df78461e6c90a6', '109_570': '774530e998b8bcccc7c5d2926696f583b39dec2b', '1084_26': '2bd96900ccdfb06f0c24a5735ac3d89e38989bcd', '1085_1': '8779960f17875aff50c21dc712a303da5d935dcf', '1085_8': 'cc55e6552078d78c4ce05e19f5b227070e0c7d02', '1085_15': '5750b53af1292d0302b29919a0cf1fb49bf7cddf', '1084_208': '8ff24a2672f629ebe0994e3cb983c2ced2e2e479', '1085_11': 'c8456e6c50156eea6c8567633badf998648d53e2', '1086_1': 'a3aca7071e60c2358a03590438b2ecc5aeda537d', '1086_2': 'ec4f706a136a6b05868cd5d092b2071421f895ec', '1086_50': 'bb0f14a0d2edce14f9174f7dc7257f39e8caf3c2', '1086_100': 'ad0065e104303bc96b61aa5b2ee58cf2736cae8e', '1086_200': '3d276de5d7ba0d97dbfb00c9723849a8f25c7715', '1086_300': 'fe854664dd8c416be0a90ff35cc9cc056f10892b', '1086_400': 'e597afe128df50013c04403c43df8a731e5fa6ba', '1086_500': 'ecda7be27478e4fc876ad392ddd362681c5cc1d0', '1086_598': '3a5ebde4e7277388dd2d2e071dc1e6b6dc13c306'}, 'sample_names': {'1086_1': '크롬하츠 안경', '1086_50': '크롬하츠 선글라스', '1086_100': '에르메스 안경', '1086_200': '프라다 선글라스', '1086_300': '셀린느 선글라스', '1086_400': '미우미우 선글라스', '1086_500': '샤넬 선글라스', '1086_598': '미우미우 랑데뷰', '1085_8': '에르메스 판초', '1085_15': '에르메스 담요', '1084_208': '에르메스 핵아도', '1085_1': '에르메스 머플러', '1085_11': '에르메스 머플러'}, 'sample_body': ['1086_1', '1086_2', '1086_50', '1086_100', '1086_200', '1086_300', '1086_400', '1086_500', '1086_598'], 'sample_nobody': ['1083_168', '3_8', '1084_1', '1084_33', '1084_205', '17_51', '20_126', '1042_1', '1010_1', '109_570', '1084_26', '1085_1', '1085_8', '1085_15', '1084_208', '1085_11'], 'new_pids': ['1086_1', '1086_2', '1086_3', '1086_4', '1086_5', '1086_6', '1086_7', '1086_8', '1086_9', '1086_10', '1086_11', '1086_12', '1086_13', '1086_14', '1086_15', '1086_16', '1086_17', '1086_18', '1086_19', '1086_20', '1086_21', '1086_22', '1086_23', '1086_24', '1086_25', '1086_26', '1086_27', '1086_28', '1086_29', '1086_30', '1086_31', '1086_32', '1086_33', '1086_34', '1086_35', '1086_36', '1086_37', '1086_38', '1086_39', '1086_40', '1086_41', '1086_42', '1086_43', '1086_44', '1086_45', '1086_46', '1086_47', '1086_48', '1086_49', '1086_50', '1086_51', '1086_52', '1086_53', '1086_54', '1086_55', '1086_56', '1086_57', '1086_58', '1086_59', '1086_60', '1086_61', '1086_62', '1086_63', '1086_64', '1086_65', '1086_66', '1086_67', '1086_68', '1086_69', '1086_70', '1086_71', '1086_72', '1086_73', '1086_74', '1086_75', '1086_76', '1086_77', '1086_78', '1086_79', '1086_80', '1086_81', '1086_82', '1086_83', '1086_84', '1086_85', '1086_86', '1086_87', '1086_88', '1086_89', '1086_90', '1086_91', '1086_92', '1086_93', '1086_94', '1086_95', '1086_96', '1086_97', '1086_98', '1086_99', '1086_100', '1086_101', '1086_102', '1086_103', '1086_104', '1086_105', '1086_106', '1086_107', '1086_108', '1086_109', '1086_110', '1086_111', '1086_112', '1086_113', '1086_114', '1086_115', '1086_116', '1086_117', '1086_118', '1086_119', '1086_120', '1086_121', '1086_122', '1086_123', '1086_124', '1086_125', '1086_126', '1086_127', '1086_128', '1086_129', '1086_130', '1086_131', '1086_132', '1086_133', '1086_134', '1086_135', '1086_136', '1086_137', '1086_138', '1086_139', '1086_140', '1086_141', '1086_142', '1086_143', '1086_144', '1086_145', '1086_146', '1086_147', '1086_148', '1086_149', '1086_150', '1086_151', '1086_152', '1086_153', '1086_154', '1086_155', '1086_156', '1086_157', '1086_158', '1086_159', '1086_160', '1086_161', '1086_162', '1086_163', '1086_164', '1086_165', '1086_166', '1086_167', '1086_168', '1086_169', '1086_170', '1086_171', '1086_172', '1086_173', '1086_174', '1086_175', '1086_176', '1086_177', '1086_178', '1086_179', '1086_180', '1086_181', '1086_182', '1086_183', '1086_184', '1086_185', '1086_186', '1086_187', '1086_188', '1086_189', '1086_190', '1086_191', '1086_192', '1086_193', '1086_194', '1086_195', '1086_196', '1086_197', '1086_198', '1086_199', '1086_200', '1086_201', '1086_202', '1086_203', '1086_204', '1086_205', '1086_206', '1086_207', '1086_208', '1086_209', '1086_210', '1086_211', '1086_212', '1086_213', '1086_214', '1086_215', '1086_216', '1086_217', '1086_218', '1086_219', '1086_220', '1086_221', '1086_222', '1086_223', '1086_224', '1086_225', '1086_226', '1086_227', '1086_228', '1086_229', '1086_230', '1086_231', '1086_232', '1086_233', '1086_234', '1086_235', '1086_236', '1086_237', '1086_238', '1086_239', '1086_240', '1086_241', '1086_242', '1086_243', '1086_244', '1086_245', '1086_246', '1086_247', '1086_248', '1086_249', '1086_250', '1086_251', '1086_252', '1086_253', '1086_254', '1086_255', '1086_256', '1086_257', '1086_258', '1086_259', '1086_260', '1086_261', '1086_262', '1086_263', '1086_264', '1086_265', '1086_266', '1086_267', '1086_268', '1086_269', '1086_270', '1086_271', '1086_272', '1086_273', '1086_274', '1086_275', '1086_276', '1086_277', '1086_278', '1086_279', '1086_280', '1086_281', '1086_282', '1086_283', '1086_284', '1086_285', '1086_286', '1086_287', '1086_288', '1086_289', '1086_290', '1086_291', '1086_292', '1086_293', '1086_294', '1086_295', '1086_296', '1086_297', '1086_298', '1086_299', '1086_300', '1086_301', '1086_302', '1086_303', '1086_304', '1086_305', '1086_306', '1086_307', '1086_308', '1086_309', '1086_310', '1086_311', '1086_312', '1086_313', '1086_314', '1086_315', '1086_316', '1086_317', '1086_318', '1086_319', '1086_320', '1086_321', '1086_322', '1086_323', '1086_324', '1086_325', '1086_326', '1086_327', '1086_328', '1086_329', '1086_330', '1086_331', '1086_332', '1086_333', '1086_334', '1086_335', '1086_336', '1086_337', '1086_338', '1086_339', '1086_340', '1086_341', '1086_342', '1086_343', '1086_344', '1086_345', '1086_346', '1086_347', '1086_348', '1086_349', '1086_350', '1086_351', '1086_352', '1086_353', '1086_354', '1086_355', '1086_356', '1086_357', '1086_358', '1086_359', '1086_360', '1086_361', '1086_362', '1086_363', '1086_364', '1086_365', '1086_366', '1086_367', '1086_368', '1086_369', '1086_370', '1086_371', '1086_372', '1086_373', '1086_374', '1086_375', '1086_376', '1086_377', '1086_378', '1086_379', '1086_380', '1086_381', '1086_382', '1086_383', '1086_384', '1086_385', '1086_386', '1086_387', '1086_388', '1086_389', '1086_390', '1086_391', '1086_392', '1086_393', '1086_394', '1086_395', '1086_396', '1086_397', '1086_398', '1086_399', '1086_400', '1086_401', '1086_402', '1086_403', '1086_404', '1086_405', '1086_406', '1086_407', '1086_408', '1086_409', '1086_410', '1086_411', '1086_412', '1086_413', '1086_414', '1086_415', '1086_416', '1086_417', '1086_418', '1086_419', '1086_420', '1086_421', '1086_422', '1086_423', '1086_424', '1086_425', '1086_426', '1086_427', '1086_428', '1086_429', '1086_430', '1086_431', '1086_432', '1086_433', '1086_434', '1086_435', '1086_436', '1086_437', '1086_438', '1086_439', '1086_440', '1086_441', '1086_442', '1086_443', '1086_444', '1086_445', '1086_446', '1086_447', '1086_448', '1086_449', '1086_450', '1086_451', '1086_452', '1086_453', '1086_454', '1086_455', '1086_456', '1086_457', '1086_458', '1086_459', '1086_460', '1086_461', '1086_462', '1086_463', '1086_464', '1086_465', '1086_466', '1086_467', '1086_468', '1086_469', '1086_470', '1086_471', '1086_472', '1086_473', '1086_474', '1086_475', '1086_476', '1086_477', '1086_478', '1086_479', '1086_480', '1086_481', '1086_482', '1086_483', '1086_484', '1086_485', '1086_486', '1086_487', '1086_488', '1086_489', '1086_490', '1086_491', '1086_492', '1086_493', '1086_494', '1086_495', '1086_496', '1086_497', '1086_498', '1086_499', '1086_500', '1086_501', '1086_502', '1086_503', '1086_504', '1086_505', '1086_506', '1086_507', '1086_508', '1086_509', '1086_510', '1086_511', '1086_512', '1086_513', '1086_514', '1086_515', '1086_516', '1086_517', '1086_518', '1086_519', '1086_520', '1086_521', '1086_522', '1086_523', '1086_524', '1086_525', '1086_526', '1086_527', '1086_528', '1086_529', '1086_530', '1086_531', '1086_532', '1086_533', '1086_534', '1086_535', '1086_536', '1086_537', '1086_538', '1086_539', '1086_540', '1086_541', '1086_542', '1086_543', '1086_544', '1086_545', '1086_546', '1086_547', '1086_548', '1086_549', '1086_550', '1086_551', '1086_552', '1086_553', '1086_554', '1086_555', '1086_556', '1086_557', '1086_558', '1086_559', '1086_560', '1086_561', '1086_562', '1086_563', '1086_564', '1086_565', '1086_566', '1086_567', '1086_568', '1086_569', '1086_570', '1086_571', '1086_572', '1086_573', '1086_574', '1086_575', '1086_576', '1086_577', '1086_578', '1086_579', '1086_580', '1086_581', '1086_582', '1086_583', '1086_584', '1086_585', '1086_586', '1086_587', '1086_588', '1086_589', '1086_590', '1086_591', '1086_592', '1086_593', '1086_594', '1086_595', '1086_596', '1086_597', '1086_598'], 'chg_pids': ['10_156', '1082_6', '1082_95', '1082_96', '1082_97', '1082_194', '1082_195', '1082_196', '1082_197', '1083_159', '1084_205', '1084_206', '1084_207', '1084_208', '1084_209', '1084_210', '1084_211', '1084_241', '1084_242', '1084_243', '1084_244', '1084_245', '1084_246', '1084_247', '1084_293', '1084_294', '1084_295', '1084_296', '1084_297', '1084_298', '1084_299', '1085_1', '1085_2', '1085_8', '1085_10', '1085_11', '1085_12', '1085_13', '1085_14', '1085_15', '1085_16', '1085_17', '1085_18', '1085_19', '1085_20', '1085_21', '1085_22', '1085_23', '1085_24', '1085_25', '1085_26', '1085_27', '1085_33', '1085_34', '1085_35', '1085_36', '1085_37', '1085_38', '1085_39', '1085_40', '1085_41', '1085_42', '1085_43', '1085_44', '1085_45', '1085_46', '1085_77', '1085_78', '1085_79', '1085_80', '1085_81', '1085_82', '1085_97', '1085_98', '1085_99', '11_1', '11_10', '118_10000', '118_10001', '118_10002', '141_9815', '141_9817', '3_99', '4_1', '56_1036', '8_1', '8_6', '99_8230', '99_9958', '99_9959'], 'hub_paths': ['browse/b/b-celine', 'browse/b/b-chanel', 'browse/b/b-chrome-hearts', 'browse/b/b-dior', 'browse/b/b-hermes', 'browse/b/b-lv', 'browse/b/b-miu-miu', 'browse/b/b-prada', 'browse/b/chrome-hearts', 'browse/b/glasses', 'browse/b/sunglasses'], 'hubs': {'browse/b/b-celine': {'count': 81, 'sha': '0126261e6e6a224fba28fc7a7fccdb361c03fb04799783781771fd02ac2e7acc', 'title': '셀린느 벨트·선글라스·키링 81점 미러급 레플리카 — 크렘 부티크 에디토리얼 셀렉션', 'bytes': 32348}, 'browse/b/b-chanel': {'count': 141, 'sha': '952f952169dd37b3d3ff037d88224172cea8f21d9c0492919032586c276d717f', 'title': '샤넬 벨트·선글라스·키링 141점 미러급 레플리카 — 크렘 부티크 에디토리얼 셀렉션', 'bytes': 46513}, 'browse/b/b-chrome-hearts': {'count': 79, 'sha': '17f3a8ea922a6b87ff594e10d8017d2725b62d07c3b379d7683787af4333c3d9', 'title': '크롬하츠 벨트·선글라스·키링 79점 미러급 레플리카 — 크렘 부티크 에디토리얼 셀렉션', 'bytes': 32366}, 'browse/b/b-dior': {'count': 84, 'sha': '61eb605c0426cefca9a7ede29661a30aed9fb12cdc2eab49b59e6ae0f6d89c61', 'title': '디올 벨트·선글라스·키링 84점 미러급 레플리카 — 크렘 부티크 에디토리얼 셀렉션', 'bytes': 32684}, 'browse/b/b-hermes': {'count': 73, 'sha': '75fd08529b66b14d2eab5b70e4a93760c5e4c53b53d1a87edc711aed081d1ce6', 'title': '에르메스 벨트·선글라스·키링 73점 미러급 레플리카 — 크렘 부티크 에디토리얼 셀렉션', 'bytes': 30469}, 'browse/b/b-lv': {'count': 4, 'sha': '6582f585dc003150cb543a86fe2c5c749796b2f16ffb6455c9aa249254403c56', 'title': '루이비통 벨트·선글라스·키링 4점 미러급 레플리카 — 크렘 부티크 에디토리얼 셀렉션', 'bytes': 13461}, 'browse/b/b-miu-miu': {'count': 90, 'sha': '6705de5226e63d4694a04c20407cfc10ac9bc7855b521c87c404e6b6011ad870', 'title': '미우미우 벨트·선글라스·키링 90점 미러급 레플리카 — 크렘 부티크 에디토리얼 셀렉션', 'bytes': 34869}, 'browse/b/b-prada': {'count': 89, 'sha': 'c9563e9121785bcdf88b28e1ac7c4056843fa5cdef892e16c17d3be9fb9b3158', 'title': '프라다 벨트·선글라스·키링 89점 미러급 레플리카 — 크렘 부티크 에디토리얼 셀렉션', 'bytes': 34278}, 'browse/b/chrome-hearts': {'count': 79, 'sha': 'd49a37cfa8a30205e131256ac2bb994804a6be596ac71e47127c66975cdc2963', 'title': '크롬하츠 79점 미러급 레플리카 — 크렘 부티크 에디토리얼 셀렉션', 'bytes': 30183}, 'browse/b/glasses': {'count': 70, 'sha': '0c2571a71484af2ae2e573970f3cdc2fefded4485c303d612493b97269846a08', 'title': '안경 미러급 레플리카 70점 — 크렘 부티크 에디토리얼', 'bytes': 30504}, 'browse/b/sunglasses': {'count': 514, 'sha': '41d260dfd15ded206d07d80aadef085aae4426b3cd0d2f68d1c73daf1ee6da00', 'title': '선글라스 미러급 레플리카 514점 — 크렘 부티크 에디토리얼', 'bytes': 140566}}, 'site_sha': {'browse/b/b-celine/index.html': '0126261e6e6a224fba28fc7a7fccdb361c03fb04799783781771fd02ac2e7acc', 'browse/b/b-chanel/index.html': '952f952169dd37b3d3ff037d88224172cea8f21d9c0492919032586c276d717f', 'browse/b/b-chrome-hearts/index.html': '17f3a8ea922a6b87ff594e10d8017d2725b62d07c3b379d7683787af4333c3d9', 'browse/b/b-dior/index.html': '61eb605c0426cefca9a7ede29661a30aed9fb12cdc2eab49b59e6ae0f6d89c61', 'browse/b/b-hermes/index.html': '75fd08529b66b14d2eab5b70e4a93760c5e4c53b53d1a87edc711aed081d1ce6', 'browse/b/b-lv/index.html': '6582f585dc003150cb543a86fe2c5c749796b2f16ffb6455c9aa249254403c56', 'browse/b/b-miu-miu/index.html': '6705de5226e63d4694a04c20407cfc10ac9bc7855b521c87c404e6b6011ad870', 'browse/b/b-prada/index.html': 'c9563e9121785bcdf88b28e1ac7c4056843fa5cdef892e16c17d3be9fb9b3158', 'browse/b/chrome-hearts/index.html': 'd49a37cfa8a30205e131256ac2bb994804a6be596ac71e47127c66975cdc2963', 'browse/b/glasses/index.html': '0c2571a71484af2ae2e573970f3cdc2fefded4485c303d612493b97269846a08', 'browse/b/sunglasses/index.html': '41d260dfd15ded206d07d80aadef085aae4426b3cd0d2f68d1c73daf1ee6da00', 'index.html': 'bda549b10edb290456c69115057f73bf4b826be4bc368e0e41e6616ed3753da0', 'sitemap-2.xml': '744841b0bd7dadf5a67cc7d9b4ac5b398a7683967e346821cbeaa3320330b469', 'sitemap-3.xml': '8336e1631271177e06f0557e889aa7a2466d209b9f0394eb2d1994a8e53cf31e', 'sitemap-7.xml': '333aea18a0cc7997d379d4dcad44740e85b98e1f7a55881cf4c9f3d307e77850', 'sitemap-browse.xml': '0f72089ab9ceef90a6ff0a14f6ac02c77fc4847da513ba52c75ad795b8ca7f24', 'sitemap.xml': '25b76a51f743f7925bbf6e05e9ba21e554a5fcc508081439f49cfbab78c24838'}, 'unch': {'contact.js': '1bb91d69075684e877da7ad1b74d89e8309637fe', 'robots.txt': '3b332ae6449b2f73a0ff24b591d6b819f685a0c2', '404.html': 'f012b7f6a6615cd7a23069a48fd4ca445d664b84', 'manifest.json': '835979eeeb623eb93f5c6dee7eb579e0331b9f10', 'stat.js': '62c2b688a6afae12177a6c7bda68cea0b5cbd8b0', 'edited.json': '10804fd42b9cec00f2c1bedbee8915163c0016bb', 'moved.json': 'bf298777f5a874dc0836764d13c385b8e584313d', 'deleted.json': 'f936941268c7072e0428030c28022a015bfce6ad', 'data/moved.json': 'bf298777f5a874dc0836764d13c385b8e584313d', 'data/duplicates.json': '4490d62334a49a25d2d370e2597e52dd0985f6f0', 'data/merged.json': '4d6b9ff91f6ae5d6db042a255f36ca62e8bbbdcd', 'data/restore-removed.json': 'cfcaf04a248d3ca6fdb69e438a39a970a53f003f', 'sitemap-1.xml': 'f7f1684802ae001e2a35116779388dea17c074cd', 'sitemap-4.xml': 'aace9fd24a117d1fe53d4b1f2449265e260ecc69', 'sitemap-5.xml': 'd1934928298fe342b122807727e4dab1b10cdb88', 'sitemap-6.xml': '599900494e309dd719fe2fc3f8d406cd4218b11d', 'sitemap-m.xml': '19f2a1a90bd42e767b131d5ee941d6863b9bdd81', 'sitemap-guide.xml': '985ada62005e2fcae4f65fdbd84e895b4feadb7a', 'browse/index.html': '584f1ce658e6529e28f39151267b964c69b30db4', 'browse/b/index.html': '82fc0d933aa291e8810189e21d08885b14cc3caf', 'browse/m/index.html': '883af5ea5fd3e5ed515605e63198e39f1361558a', 'browse/brands/index.html': '3247033e8690ebe08a0358ec50ac4f6180be2ba2', 'browse/g/bag/index.html': '468668b2c8f7fa4ae4be4cdc2b3e039a7807c0a3', 'browse/g/hat/index.html': '918df1965705b876f3cd1454b20f9d824fd593ea', 'browse/b/hermes/index.html': '7caf31b935702af6695c3e1ca018e3c9a82eb272', 'browse/b/chanel/index.html': 'c81a8740298f27356b77cd1265bb1e50a9de9841', 'browse/b/chanel/knit/index.html': '043ef1cd96b34a860b0e2c25c1a3dbd22bbbcc7c', 'browse/b/c-burberry/index.html': '5562e214b18d868b75878ede78c1904a02643252', 'browse/b/the-row/index.html': 'a9f6b96503ef590a0d883933b978f8f6f233e054', 'browse/b/h-moncler/index.html': '88125f7cc4443d56f05af5cb1a22e20fc38960fa', 'browse/b/miu-miu/belt/index.html': '87136fb58f9164222922fdb72ce9a131830c3362', 'browse/m/prada-bonnie/index.html': '44693c58e5bfb51ec10e983f316545fc3070ea5c', 'tools/build_light.py': '0d2a1808801eaab7b16c3590d68549a6888ed9c8', 'tools/build_nav_index.py': 'd952863c941787e4515054ca540523637e7dc19b'}}
+          SITE = 'creme'
+
+          assert rr['total'] == 36161 and rr['new'] == 598 and rr['changed'] == 90 and rr['same'] == 35473 and rr['gone'] == ['4_2', '4_6', '99_8229'], rr
+
+          out = subprocess.run(['git', 'status', '--porcelain', '-uall'], capture_output=True, text=True).stdout
+          chg = set(); dele = set()
+          for ln in out.splitlines():
+              if not ln.strip():
+                  continue
+              st = ln[:2]; p = ln[3:].split(' -> ')[-1].strip('"')
+              if 'D' in st: dele.add(p)
+              else: chg.add(p)
+          data_files = set(sm['data_files']); site_files = set(man['files'])
+          pchg = {p for p in chg if p.startswith('p/')}
+          other = chg - data_files - site_files - pchg
+          assert not other, ('unexpected changed', sorted(other)[:10])
+          assert dele == {'p/4_2/index.html', 'p/4_6/index.html', 'p/99_8229/index.html'}, ('deleted', sorted(dele)[:10])
+          assert data_files <= chg, ('data missing', len(data_files - chg))
+          assert site_files <= chg, ('site missing', len(site_files - chg))
+          assert all(re.fullmatch(r'p/[^/]+/index\.html', p) for p in pchg)
+          pids = {p.split('/')[1] for p in pchg}
+          assert pids == set(EXP['new_pids']) | set(EXP['chg_pids']), ('pids differ', sorted(pids - set(EXP['new_pids']) - set(EXP['chg_pids']))[:10], sorted((set(EXP['new_pids']) | set(EXP['chg_pids'])) - pids)[:10])
+          print('changed paths ok: data', len(data_files), 'site', len(site_files), 'p', len(pchg), 'deleted', len(dele))
+
+          for rel, h in sm['data_sha256'].items():
+              assert sha256f(rel) == h, ('data sha', rel)
+
+          m = json.load(open('data/meta.json', encoding='utf-8'))
+          assert m['total'] == 36161 and m['updated'] == '2026-12-27T19:22:18.056Z' and m['latest'] == 1798376382, (m['total'], m['updated'])
+          assert m['light']['v'] == 2 and m['light']['bucket'] == 64 and m['light']['tag'] == '2026-12-27T19:22:18.056Z', m['light']
+          assert 'stale' not in m['light'] or m['light'].get('stale') in (None, False), m['light']
+          assert m['feed'] == {'all': 121, 'chunk': 300}, m['feed']
+          assert m['fewphoto']['count'] == 3 and m['sizediff']['count'] == 1, (m['fewphoto'], m['sizediff'])
+          g = {x['key']: x['count'] for x in m['groups']}
+          assert g == {'bag': 14993, 'clothes': 5484, 'shoes': 9455, 'wallet': 2253, 'watch': 445,
+                       'jewelry': 1237, 'hat': 1653, 'belt': 641}, g
+          bc = {x['slug']: x['count'] for x in m['categories']}
+          assert len(m['categories']) == 139 and bc.get('chanel') == 5560 and bc.get('hermes') == 1986 and bc.get('b-chrome-hearts') == 79, len(m['categories'])
+          assert bc.get('b-hermes') == 73 and bc.get('b-celine') == 81 and bc.get('b-chanel') == 141 and bc.get('b-dior') == 84 and bc.get('b-miu-miu') == 90 and bc.get('b-prada') == 89 and bc.get('b-lv') == 4, (bc.get('b-hermes'), bc.get('b-lv'))
+          assert bc.get('c-burberry') == 15 and bc.get('h-moncler') == 100, (bc.get('c-burberry'), bc.get('h-moncler'))
+          sub = m['light']['sub']
+          assert sub['bag']['shoulder'] == {'n': 49, 'count': 14481} and sub['bag']['clutch'] == {'n': 1, 'count': 272} and sub['bag']['backpack'] == {'n': 1, 'count': 224}, sub['bag']
+          assert sub['clothes']['outer'] == {'n': 9, 'count': 2495} and sub['clothes']['top'] == {'n': 7, 'count': 1968} and sub['clothes']['bottom'] == {'n': 3, 'count': 759}, sub['clothes']
+          assert sub['shoes']['boots'] == {'n': 5, 'count': 1451} and sub['shoes']['loafer'] == {'n': 16, 'count': 4532}, sub['shoes']
+          assert m['season']['week']['count'] == 2175 and m['season']['week']['cut'] == 1797794538, m['season']
+          assert m['season']['winter']['count'] == 4092 and m['season']['holiday']['count'] == 24448, m['season']
+
+          for fn, n in (('s-bag', 14993), ('s-clothes', 5484), ('s-shoes', 9455), ('s-wallet', 2253),
+                        ('s-jewelry', 1237), ('s-watch', 445), ('s-hat', 1653), ('s-belt', 641)):
+              arr = json.load(open('data/%s.json' % fn, encoding='utf-8'))
+              assert len(arr) == n, (fn, len(arr))
+              assert not any(' ' not in str(r[0]) for r in arr), ('no space name', fn)
+          hat = {r[5]: r for r in json.load(open('data/s-hat.json', encoding='utf-8'))}
+          bag = {r[5]: r for r in json.load(open('data/s-bag.json', encoding='utf-8'))}
+          belt = {r[5]: r for r in json.load(open('data/s-belt.json', encoding='utf-8'))}
+          assert hat['1085_8'][0] == '에르메스 판초' and hat['1085_15'][0] == '에르메스 담요' and hat['1085_43'][0] == '에르메스 담요'
+          assert bag['1084_208'][0] == '에르메스 핵아도' and bag['1084_244'][0] == '에르메스 핵아도' and bag['1084_296'][0] == '에르메스 핵아도'
+          assert '핵 아 도' not in open('data/s-bag.json', encoding='utf-8').read()
+          assert belt['1086_1'][0] == '크롬하츠 안경' and belt['1086_1'][3] == '510630' and belt['1086_1'][4] == 'b-chrome-hearts'
+          assert bag['1086_598'][0] == '미우미우 랑데뷰' and bag['1086_598'][3] == '509871'
+          assert bag['1083_168'][0] == '샤넬 11.12 클래식 핸드백' and bag['3_8'][0] == '보테가 베네타 놋' and bag['1084_205'][0] == '에르메스 에블린'
+          assert hat['26_178'][0] == '미우미우 귀마개'
+          cc = collections.Counter(r[0] for r in json.load(open('data/s-belt.json', encoding='utf-8')))
+          assert cc['크롬하츠 안경'] == 18 and cc['크롬하츠 선글라스'] == 61 and cc['샤넬 선글라스'] == 79, (cc['크롬하츠 안경'], cc['크롬하츠 선글라스'])
+          nb = {}
+          for f in ('belt-0.json', 'hat-0.json', 'bag-0.json', 'all-0.json', 'all-1.json'):
+              for it in json.load(open('data/n/%s' % f, encoding='utf-8')):
+                  nb[str(it['i'])] = it
+          assert nb['1086_1']['n'] == '크롬하츠 안경' and nb['1086_598']['n'] == '미우미우 랑데뷰'
+          assert nb['1085_8']['n'] == '에르메스 판초' and nb['1084_208']['n'] == '에르메스 핵아도'
+          assert nb['1086_1']['title'].startswith('모델 CH8806') and not re.search(r'[\u4e00-\u9fff]', nb['1086_1']['title'])
+          alln = 0; nfiles = 0; noch = 0
+          for f in sorted(glob.glob('data/n/*.json')):
+              arr = json.load(open(f, encoding='utf-8')); alln += len(arr); nfiles += 1
+              assert not any(' ' not in str(it['n']) for it in arr), ('no space in n', f)
+              for it in arr:
+                  if str(it['i']).startswith('1086_') and re.search(r'[\u4e00-\u9fff\u3400-\u4dbf]', str(it.get('title') or '')):
+                      noch += 1
+          assert nfiles == 233 and alln == 72322, (nfiles, alln)
+          assert noch == 0, noch
+          nx = json.load(open('data/nx.json', encoding='utf-8'))
+          assert len(nx['n']['all']) == 121 and sum(nx['n']['all']) == 36161, (len(nx['n']['all']), sum(nx['n']['all']))
+          assert len(nx['n']['belt']) == 1 and sum(nx['n']['belt']) == 641 and len(nx['n']['bag']) == 49 and sum(nx['n']['bag']) == 14993, (nx['n']['belt'], nx['n']['bag'])
+          assert sum(nx['n']['all']) == 36161 and sum(nx['n']['clothes']) == 5484, (sum(nx['n']['all']), sum(nx['n']['clothes']))
+          trows = sum(len(json.load(open(f, encoding='utf-8'))) for f in glob.glob('data/t/*.json'))
+          pirows = sum(len(json.load(open(f, encoding='utf-8'))) for f in glob.glob('data/pi/*.json'))
+          crows = sum(len(json.load(open(f, encoding='utf-8'))) for f in glob.glob('data/c/*.json'))
+          srows = sum(len(json.load(open(f, encoding='utf-8'))) for f in glob.glob('data/s-*.json'))
+          lrows = sum(len(json.load(open(f, encoding='utf-8'))) for f in glob.glob('data/l/n/all-*.json'))
+          assert (trows, pirows, crows, srows, lrows) == (36161, 72325, 36161, 36161, 36161), (trows, pirows, crows, srows, lrows)
+          for badid in ('"4_2"', '"4_6"', '"99_8229"', '"481425"', '"481449"', '"490365"'):
+              for f in glob.glob('data/n/*.json') + glob.glob('data/t/*.json') + glob.glob('data/pi/*.json') + glob.glob('data/c/*.json') + glob.glob('data/s-*.json') + glob.glob('data/l/n/*.json') + glob.glob('data/m/*.json'):
+                  assert badid not in open(f, encoding='utf-8').read(), ('stale deleted', badid, f)
+          assert 'ambiguous' not in json.load(open('data/ambiguous.json', encoding='utf-8')).__str__() or not any(x.get('i') in ('4_2', '4_6', '99_8229') for x in json.load(open('data/ambiguous.json', encoding='utf-8'))['items'])
+          for grp in ('n', 'c'):
+              for key, arr in nx[grp].items():
+                  assert len(arr) == len(glob.glob('data/%s/%s-*.json' % (grp, key))), ('nx chunk count', grp, key, len(arr))
+          assert os.path.isfile('data/c/b-chrome-hearts-0.json') and os.path.isfile('data/l/c/b-chrome-hearts-0.json')
+          assert len(glob.glob('data/n/*.json')) == 233 and len(glob.glob('data/c/*.json')) == 215
+          assert len(glob.glob('data/l/n/*.json')) == 233 and len(glob.glob('data/m/*.json')) == 671 and len(glob.glob('data/l/s/*.json')) == 104
+          assert not os.path.exists('data/l/n/all-121.json')
+          ed = json.load(open('data/edited.json', encoding='utf-8'))['items']
+          ed = list(ed.values()) if isinstance(ed, dict) else ed
+          em = {str(x.get('d')): x for x in ed}
+          assert em['510627']['i'] == '1086_3' and em['510627']['x'] == 'b-chrome-hearts', em.get('510627')
+          assert em['425427']['n'] == '반클리프 아펠 목걸이' and em['425430']['n'] == '반클리프 아펠 목걸이'
+          dl = json.load(open('data/deleted.json', encoding='utf-8'))['items']
+          dl = list(dl.values()) if isinstance(dl, dict) else dl
+          dd = {str(x.get('d')): x for x in dl}
+          assert '481449' in dd and '481425' in dd and '490365' in dd
+          assert dd['481449']['n'] == '보테가 베네타 의류' and dd['481449']['i'] == '4_6'
+          dids = json.load(open('data/deleted-ids.json', encoding='utf-8'))
+          assert '481449' in dids['ids'] and '481425' in dids['ids'] and '490365' in dids['ids']
+          print('data ok')
+
+          # seo1227b 홈 가이드 유지 지표
+          idx = open('index.html', encoding='utf-8').read()
+          assert idx.count('id="seoGuideHome"') == 1 and idx.count('<details class="seoFaq"') == 2 and idx.count('class="seoRelated"') == 1, 'seoGuideHome shape'
+          assert idx.count('class="seoNav"') == 1, 'seoNav'
+          print('index guide ok')
+
+          for pid, sh in EXP['sample_sha'].items():
+              assert gitsha('p/%s/index.html' % pid) == sh, ('stub sha', pid)
+          for pid, nm in EXP['sample_names'].items():
+              s = open('p/%s/index.html' % pid, encoding='utf-8').read()
+              t = re.search(r'<title>(.*?)</title>', s).group(1)
+              assert nm in t, (pid, t)
+              assert re.search(r'<h1>(.*?)</h1>', s).group(1) == nm, ('h1', pid)
+              assert 'content="index, follow"' in s and 'noindex' not in s, ('robots', pid)
+              assert '<link rel="canonical" href="https://wldms141692-debug.github.io/p/%s/">' % pid in s, ('canonical', pid)
+              assert '6vividmk-ui' not in s
+              for k in ['미러급', '하이엔드 레플리카', '해외최상급', '최상위']:
+                  assert k in s, ('kw4', pid, k)
+          # 신상 598: 정적 /p/ 에만 상품 설명 본문
+          for pid in EXP['sample_body']:
+              s = open('p/%s/index.html' % pid, encoding='utf-8').read()
+              assert 'class="pdesc"' in s and '상품 설명' in s, ('pdesc missing', pid)
+              assert s.count('class="pdesc"') == 1
+          for pid in EXP['sample_nobody']:
+              s = open('p/%s/index.html' % pid, encoding='utf-8').read()
+              assert 'class="pdesc"' not in s, ('pdesc unexpected', pid)
+          nb_cnt = 0
+          for d in os.listdir('p'):
+              if d.startswith('1086_'):
+                  nb_cnt += 1
+          assert nb_cnt == 598, nb_cnt
+          for pid in EXP['chg_pids']:
+              s = open('p/%s/index.html' % pid, encoding='utf-8').read()
+              assert 'content="index, follow"' in s and '<link rel="canonical" href="https://wldms141692-debug.github.io/p/%s/">' % pid in s
+          link_new = [p for p in EXP['chg_pids'] if '/p/1086_' in open('p/%s/index.html' % p, encoding='utf-8').read()]
+          assert len(link_new) == 10, len(link_new)
+          for pid in ('4_2', '4_6', '99_8229'):
+              assert not os.path.exists('p/%s' % pid), ('deleted dir exists', pid)
+          dirs = len([d for d in os.listdir('p') if os.path.isdir(os.path.join('p', d))])
+          assert dirs == 36161, dirs
+          print('stubs ok', dirs)
+
+          # 사이트 파일 (index·사이트맵 5종·허브 11쪽)
+          for relp, sh in EXP['site_sha'].items():
+              assert sha256f(relp) == sh, ('site sha', relp)
+          sm7 = open('sitemap-7.xml', encoding='utf-8').read()
+          assert sm7.count('<loc>') == 6170 and sm7.count('</loc>') == 6170
+          locs = re.findall(r'<loc>(.*?)</loc>', sm7)
+          assert locs[-1] == 'https://wldms141692-debug.github.io/p/1086_598/' and locs[5572] == 'https://wldms141692-debug.github.io/p/1086_1/' and locs[5571] == 'https://wldms141692-debug.github.io/p/1085_195/'
+          assert len(set(locs)) == 6170
+          sm2 = open('sitemap-2.xml', encoding='utf-8').read()
+          assert sm2.count('<loc>') == 4999 and '/p/99_8229/' not in sm2
+          sm3 = open('sitemap-3.xml', encoding='utf-8').read()
+          assert sm3.count('<loc>') == 4998
+          assert '/p/4_6/' not in sm3 and '/p/4_2/' not in sm3
+          smb = open('sitemap-browse.xml', encoding='utf-8').read()
+          assert smb.count('<url>') == 964
+          for hp in EXP['hub_paths']:
+              assert f'<loc>https://wldms141692-debug.github.io/{hp}/</loc><lastmod>2026-12-28</lastmod>' in smb, hp
+          smx = open('sitemap.xml', encoding='utf-8').read()
+          assert smx.count('<lastmod>2026-12-28</lastmod>') == 4 and '<lastmod>2026-12-25</lastmod>' in smx
+          for hp, hh in EXP['hubs'].items():
+              s = open(hp + '/index.html', encoding='utf-8').read()
+              assert sha256f(hp + '/index.html') == hh['sha'], ('hub sha', hp)
+              assert f'<link rel="canonical" href="https://wldms141692-debug.github.io/{hp}/">' in s
+              assert 'class="seoGuide"' in s and s.count('<details class="seoFaq"') == 2 and 'class="seoRelated"' in s
+              assert s.count('content="index, follow"') >= 1 and 'noindex' not in s
+              assert s.count('<img ') == hh['count'] and s.count('No.') >= hh['count']
+              assert '/p/' in s and (hp.endswith('b-lv') or '/p/1086_' in s), ('hub has new', hp)
+          print('site files ok')
+
+          assert 'gap:5px;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-end;' in idx
+          assert "admFreshStart" in idx and "ADM_FRESH_TTL" in idx and "bagModelTimer" in idx and "bagModelBusy && !bagModelTimer" in idx
+          assert '앱 다운받으면' not in idx and 'sw.js' not in idx and '앱 추가' not in idx
+          assert "var no = String(p.d == null ? '' : p.d).trim();" in idx and "[No.' + no + '] " in idx
+          if SITE == 'aura':
+              assert idx.count('36,161') == 2 and '35,566' not in idx, (idx.count('36,161'), idx.count('35,566'))
+          if SITE == 'creme':
+              assert 'The Crème Edit,<br>Chosen by Hand' in idx
+          else:
+              assert 'The Crème Edit' not in idx
+
+          for k, v in EXP['unch'].items():
+              assert os.path.isfile(k), ('unch missing', k)
+              assert gitsha(k) == v, ('unchanged changed', k, gitsha(k)[:16], v[:16])
+          assert 's5pXXyHe' not in open('contact.js', encoding='utf-8').read()
+          EXPECT_URL = 'https://open.kakao.com/o/s83CLg3i' if SITE == 'creme' else 'https://open.kakao.com/o/sMUN8c0i'
+          expect_arr = ','.join(str(b) for b in EXPECT_URL.encode())
+          cj = open('contact.js', encoding='utf-8').read()
+          assert expect_arr in cj, ('contact.js link code', SITE)
+          if SITE == 'creme':
+              assert ','.join(str(b) for b in b'https://open.kakao.com/o/sMUN8c0i') not in cj and 'sMUN8c0i' not in cj
+          assert expect_arr in idx, ('index link code', SITE)
+          if SITE != 'creme':
+              assert 's83CLg3i' not in cj and 's83CLg3i' not in idx
+          print('index + unch ok', len(EXP['unch']))
+          print('GUARD PASS')
+          PY
+
+      - name: 커밋·푸시
+        run: |
+          set -euo pipefail
+          if [ -n "$(git status --porcelain)" ]; then
+            git add -A
+            git commit -q -m "12/28 1번 877bcc02d 신상 598건(35,566 → 36,161·삭제 3건) 동기화 — 자연 띄어쓰기 · 8건 수리(판초·담요·핵아도) · 신상 /p/ 한국어 본문(정적 페이지만) · 속도 수리(admFresh·bagModelTimer) · ab-min 가로 1줄 · 안경·선글라스 허브 11쪽 · sitemap-7 6,170 · 사이트맵 정리" --no-verify
+            for i in 1 2 3; do
+              if git push origin HEAD:main; then break; fi
+              echo "push 재시도 $i"; sleep 5
+              git pull --rebase origin main || true
+            done
+          else
+            echo "바꿀 것 없음 — 이미 반영됨"
+          fi
+          echo "HEAD $(git rev-parse HEAD)"
+
+      - name: 임시 워크플로 삭제
+        run: |
+          set -euo pipefail
+          if [ -f .github/workflows/sync1228a.yml ]; then
+            git rm -q .github/workflows/sync1228a.yml
+            git commit -q -m "임시 동기화 워크플로 제거 [skip ci]" --no-verify
+            for i in 1 2 3; do
+              if git push origin HEAD:main; then break; fi
+              sleep 5
+              git pull --rebase origin main || true
+            done
+          fi
+          echo "FINAL $(git rev-parse HEAD)"
+
+      - name: 라이브 반영 확인 (meta·신상 스텁·본문·삭제 404·허브·사이트맵·홈, 최대 54회)
+        run: |
+          set -euo pipefail
+          url="https://wldms141692-debug.github.io"
+          ok=no
+          for i in $(seq 1 54); do
+            code=$(curl -sS -m 20 -o /tmp/live_meta.json -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/data/meta.json?notrack=1&v=ci$(date +%s)$i" || true)
+            mu=$(python3 -c "import json;print(json.load(open('/tmp/live_meta.json')).get('updated'))" 2>/dev/null || echo x)
+            mt=$(python3 -c "import json;print(json.load(open('/tmp/live_meta.json')).get('total'))" 2>/dev/null || echo x)
+            st=$(python3 -c "import json;m=json.load(open('/tmp/live_meta.json'));print('yes' if not m.get('light',{}).get('stale') else 'no')" 2>/dev/null || echo x)
+            c1=$(curl -sS -m 20 -o /tmp/live_n1.html -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/p/1086_1/?notrack=1&v=ci$(date +%s)$i" || true)
+            c2=$(curl -sS -m 20 -o /tmp/live_n598.html -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/p/1086_598/?notrack=1&v=ci$(date +%s)$i" || true)
+            c3=$(curl -sS -m 20 -o /tmp/live_s8.html -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/p/1085_8/?notrack=1&v=ci$(date +%s)$i" || true)
+            c4=$(curl -sS -m 20 -o /dev/null -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/p/4_2/?notrack=1&v=ci$(date +%s)$i" || true)
+            c5=$(curl -sS -m 20 -o /tmp/live_sm7.xml -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/sitemap-7.xml?notrack=1&v=ci$(date +%s)$i" || true)
+            c6=$(curl -sS -m 20 -o /tmp/live_hub.html -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/browse/b/b-chrome-hearts/?notrack=1&v=ci$(date +%s)$i" || true)
+            c7=$(curl -sS -m 20 -o /tmp/live_idx.html -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/?notrack=1&v=ci$(date +%s)$i" || true)
+            c8=$(curl -sS -m 20 -o /tmp/live_robots.txt -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/robots.txt?notrack=1&v=ci$(date +%s)$i" || true)
+            wf=$(curl -sS -m 20 -o /dev/null -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/.github/workflows/sync1228a.yml?v=ci$(date +%s)$i" || true)
+            echo "try $i meta $code $mt $mu stale=$st n1 $c1 n598 $c2 s8 $c3 del $c4 sm7 $c5 hub $c6 idx $c7 rob $c8 wf $wf"
+            if [ "$code" = "200" ] && [ "$mt" = "36161" ] && [ "$mu" = "2026-12-27T19:22:18.056Z" ] && [ "$st" = "yes" ] && [ "$c1" = "200" ] && [ "$c2" = "200" ] && [ "$c3" = "200" ] && [ "$c4" = "404" ] && [ "$c5" = "200" ] && [ "$c6" = "200" ] && [ "$c7" = "200" ] && [ "$c8" = "200" ] && [ "$wf" = "404" ]; then
+              t1=$(grep -o '<title>[^<]*</title>' /tmp/live_n1.html | head -1 || true)
+              t2=$(grep -o '<title>[^<]*</title>' /tmp/live_n598.html | head -1 || true)
+              t3=$(grep -o '<title>[^<]*</title>' /tmp/live_s8.html | head -1 || true)
+              if [[ "$t1" = *'크롬하츠 안경'* && "$t2" = *'미우미우 랑데뷰'* && "$t3" = *'에르메스 판초'* ]] \
+                 && grep -qF 'class="pdesc"' /tmp/live_n1.html && grep -qF '상품 설명' /tmp/live_n1.html \
+                 && grep -qF '/p/1086_598/' /tmp/live_sm7.xml && [ "$(grep -o '<loc>' /tmp/live_sm7.xml | wc -l)" = "6170" ] \
+                 && grep -qF 'id="seoGuide"' /tmp/live_hub.html && grep -qF 'No.' /tmp/live_hub.html \
+                 && grep -qF 'id="seoGuideHome"' /tmp/live_idx.html && grep -qF 'class="seoFaq"' /tmp/live_idx.html \
+                 && grep -qF 'gap:5px;flex-direction:row;flex-wrap:wrap' /tmp/live_idx.html \
+                 && grep -qF 'CREME BOUTIQUE' /tmp/live_idx.html   && [ "$(grep -c '^Sitemap:' /tmp/live_robots.txt)" = "1" ] && ! grep -qF 'raw.githubusercontent' /tmp/live_robots.txt; then ok=yes; break; fi
+            fi
+            sleep 10
+          done
+          echo "live ok=$ok"
+          test "$ok" = yes
