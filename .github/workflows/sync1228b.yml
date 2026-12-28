@@ -1,0 +1,399 @@
+name: sync1228b
+# 1번 877bcc02d→최종 증분 동기화 + b-cartier 허브 4곳 + 사이트맵 정리(삭제 6·중복 1) + 유령 카드 제거
+on:
+  push:
+    paths:
+      - '.github/workflows/sync1228b.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync1228b
+  cancel-in-progress: false
+
+env:
+  SITE: creme
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 20
+
+      - name: 준비 — 기준 HEAD 확인 + 페이로드 내려받기
+        run: |
+          set -euo pipefail
+          ok=no
+          for i in $(seq 0 19); do
+            if [ "$i" = 0 ]; then c=HEAD; else c="HEAD~$i"; fi
+            if [ "$(git rev-parse "$c" 2>/dev/null || true)" = "78ba33200ba44527da5afa3fc8090a41846159b0" ]; then ok=yes; break; fi
+          done
+          if [ "$ok" != yes ]; then echo "base HEAD mismatch"; git log --oneline -8; exit 1; fi
+          echo "base=78ba33200ba44527da5afa3fc8090a41846159b0 ok"
+          git config --global user.name "vivid-bot"
+          git config --global user.email "vivid-bot@users.noreply.github.com"
+          git remote add v1 https://github.com/6vividmk-ui/6vividmk-ui.github.io.git
+          git fetch --no-tags --depth 1 v1 refs/heads/sync1228bp:refs/remotes/v1/pay
+          mkdir -p /tmp/pay/site
+          git show refs/remotes/v1/pay:data.tar.gz > /tmp/pay/data.tar.gz
+          git show refs/remotes/v1/pay:site-creme.tar.gz > /tmp/pay/site.tar.gz
+          test "$(sha256sum /tmp/pay/data.tar.gz | cut -d' ' -f1)" = "915b4d94a5fc7935dc462e4a3aa047b3bcf0938c66cda66adaf92706ec6dac83"
+          test "$(sha256sum /tmp/pay/site.tar.gz | cut -d' ' -f1)" = "d1f3958cf9199ba289ade56e29f197d913ad389c4668b6650f407699c64014e4"
+          tar -xzf /tmp/pay/data.tar.gz -C /tmp/pay
+          tar -xzf /tmp/pay/site.tar.gz -C /tmp/pay/site
+          python3 - <<'PY'
+          import json, os
+          sm = json.load(open('/tmp/pay/_shared_manifest.json', encoding='utf-8'))
+          man = json.load(open('/tmp/pay/site/_manifest.json', encoding='utf-8'))
+          assert len(sm['data_files']) == 238, len(sm['data_files'])
+          assert man['site'] == 'creme' and man['n_files'] == 37, (man.get('site'), man.get('n_files'))
+          for rel in sm['data_files']:
+              assert os.path.isfile('/tmp/pay/' + rel), rel
+          for rel in man['files']:
+              assert os.path.isfile('/tmp/pay/site/' + rel), rel
+          print('payload ok', len(sm['data_files']), len(man['files']), 'deletes', sm.get('deletes'))
+          PY
+
+      - name: 데이터·사이트 파일 반영 + /p/ 스텁 재렌더 (변경 페이지만 · 1086 본문 유지 · 삭제 폴더 제거)
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, shutil
+          sm = json.load(open('/tmp/pay/_shared_manifest.json', encoding='utf-8'))
+          man = json.load(open('/tmp/pay/site/_manifest.json', encoding='utf-8'))
+          for rel in sm.get('deletes') or []:
+              if os.path.isfile(rel):
+                  os.remove(rel)
+                  print('deleted', rel)
+          for rel in sm['data_files']:
+              os.makedirs(os.path.dirname(rel) or '.', exist_ok=True)
+              shutil.copyfile('/tmp/pay/' + rel, rel)
+          for rel in man['files']:
+              os.makedirs(os.path.dirname(rel) or '.', exist_ok=True)
+              shutil.copyfile('/tmp/pay/site/' + rel, rel)
+          print('copied data', len(sm['data_files']), 'site', len(man['files']))
+          PY
+          python3 /tmp/pay/tools/render_stubs_action.py --site creme --root . --sc /tmp/pay/sc --tpl /tmp/pay/tpl/creme_1080_1.html --out /tmp/render_result.json
+
+      - name: 가드 검증 (경로·데이터·스텁·허브·사이트맵·유령 카드·index·불변·링크)
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, subprocess, collections, hashlib, re, glob
+
+          def sha256f(p):
+              h = hashlib.sha256()
+              with open(p, 'rb') as f:
+                  for b in iter(lambda: f.read(1 << 20), b''):
+                      h.update(b)
+              return h.hexdigest()
+
+          def gitsha(p):
+              b = open(p, 'rb').read()
+              return hashlib.sha1(b'blob %d\0' % len(b) + b).hexdigest()
+
+          sm = json.load(open('/tmp/pay/_shared_manifest.json', encoding='utf-8'))
+          man = json.load(open('/tmp/pay/site/_manifest.json', encoding='utf-8'))
+          rr = json.load(open('/tmp/render_result.json', encoding='utf-8'))
+          EXP = {'sample_sha': {'106_9806': 'db56cbdaee4a26cf09211e28c256d7facaaf2d9f', '1083_168': '8600496354a97d7dac349d3997a8ef9c8c20826f', '1084_205': 'c746815b08402846d5a22a66438f038fc6ed089b', '1084_208': '8ff24a2672f629ebe0994e3cb983c2ced2e2e479', '1085_8': 'cc55e6552078d78c4ce05e19f5b227070e0c7d02', '1086_1': '9f11029e5b125daa01b153bf6f7b7d3aafe01d9a', '1086_108': 'e37cc8a9cfa5deb39d6cb726ed2df7e654a23839', '1086_130': '6119f31d4edcb72bdd2c3fb5d6c8eaf8d7b3f7a7', '1086_134': '45c7ed10a70ec22e083cb7a2f583d448b314c442', '1086_155': '8576f8f5d67498a2e67bae8d02f0a556771f6525', '1086_258': '746a58375acd99afc732516c2a9ad3e0688e3895', '1086_284': 'ef683be04d87564d2c511d1d951f8aaf9e33fca6', '1086_33': 'b7acc3a5844991c8f56634b9781ba82ed69f48b7', '1086_554': '476f35532b47d60a8d248695c3ba9446f8e6ea41', '1086_72': 'd4d646eaf508e5cae2afc8969f09d7a1be756e76', '1086_73': '39d4894f57f43aa83098a7986d0d0d63f568feb1', '15_728': 'fd244a222714d395d8557d05717657895b3bcdd8', '15_736': '36b607655345a5146701b608e3992b4640197a3a', '21_6880': '68a3d5ccb3160d23d84f4ee3515b34a6950bcd2b', '26_178': 'f583796104b6cdc4251c0418f59e835c5f12527a', '31_991': '616bd7a2e17ebeca8ce458592a4918bca21454a1', '33_1274': 'f7e91720e448ab7e4afa8c6e4da06ab261a76287', '33_509': '0c10198bdf9803e4b2f944f9e29ecf98c7eb1b34', '34_623': 'cf9eb35deb2ea63dc1cd123c058b1233a5da6b97', '3_108': 'b5666ce465c563ad111deb41234bab3a5caad1d1', '3_8': '99caf286c92a36f62e6bc63f22e3f05b44d20ff7'}, 'sample_names': {'1086_33': '까르띠에 안경', '1086_108': '까르띠에 선글라스', '1086_130': '크롬하츠 선글라스', '1086_134': '크롬하츠 안경', '1086_155': '프라다 선글라스', '1086_258': '셀린느 선글라스', '1086_284': '크롬하츠 선글라스', '1086_554': '샤넬 안경', '1086_72': '크롬하츠 안경', '1086_1': '크롬하츠 안경', '15_728': '미우미우 의류', '21_6880': '샤넬 가방', '31_991': '루이비통 가방', '33_509': '미우미우 가방', '3_108': '보테가 베네타 가방', '106_9806': '디올 머플러', '15_736': '미우미우 의류', '1085_8': '에르메스 판초', '1084_208': '에르메스 핵아도', '1083_168': '샤넬 11.12 클래식 핸드백'}, 'sample_body': ['1086_1', '1086_33', '1086_108', '1086_130', '1086_284', '1086_554', '1086_72', '1086_155', '1086_258'], 'sample_nobody': ['1085_8', '1084_208', '1083_168'], 'p_changed': ['106_9805', '106_9806', '1077_39', '1077_40', '1077_41', '1077_42', '1077_43', '1084_24', '1084_25', '1084_26', '1084_27', '1084_28', '1086_1', '1086_10', '1086_100', '1086_101', '1086_102', '1086_103', '1086_104', '1086_105', '1086_106', '1086_107', '1086_108', '1086_109', '1086_11', '1086_110', '1086_111', '1086_112', '1086_113', '1086_114', '1086_115', '1086_116', '1086_12', '1086_127', '1086_128', '1086_129', '1086_13', '1086_130', '1086_131', '1086_132', '1086_133', '1086_134', '1086_135', '1086_136', '1086_137', '1086_138', '1086_14', '1086_15', '1086_153', '1086_154', '1086_155', '1086_156', '1086_157', '1086_158', '1086_16', '1086_17', '1086_180', '1086_181', '1086_182', '1086_183', '1086_184', '1086_185', '1086_186', '1086_187', '1086_194', '1086_195', '1086_196', '1086_2', '1086_255', '1086_256', '1086_257', '1086_258', '1086_259', '1086_26', '1086_260', '1086_261', '1086_262', '1086_263', '1086_27', '1086_28', '1086_280', '1086_281', '1086_282', '1086_283', '1086_284', '1086_285', '1086_286', '1086_287', '1086_29', '1086_3', '1086_30', '1086_31', '1086_32', '1086_33', '1086_34', '1086_35', '1086_36', '1086_415', '1086_416', '1086_417', '1086_418', '1086_419', '1086_420', '1086_421', '1086_448', '1086_449', '1086_450', '1086_451', '1086_452', '1086_453', '1086_454', '1086_455', '1086_457', '1086_458', '1086_459', '1086_460', '1086_461', '1086_462', '1086_463', '1086_464', '1086_465', '1086_466', '1086_467', '1086_468', '1086_47', '1086_48', '1086_545', '1086_547', '1086_550', '1086_551', '1086_552', '1086_553', '1086_554', '1086_555', '1086_556', '1086_557', '1086_598', '1086_6', '1086_60', '1086_7', '1086_70', '1086_71', '1086_72', '1086_73', '1086_74', '1086_75', '1086_76', '1086_95', '1086_96', '1086_97', '1086_98', '1086_99', '118_10000', '118_10001', '15_711', '15_722', '15_723', '15_728', '15_734', '15_736', '21_6875', '21_6877', '21_6879', '21_6880', '21_6882', '21_6886', '21_6887', '31_987', '31_988', '31_990', '31_991', '31_992', '31_993', '31_998', '31_999', '33_1271', '33_1272', '33_1273', '33_1274', '33_1275', '33_1277', '33_1278', '33_1282', '33_1283', '33_1288', '33_1289', '33_1290', '33_1292', '33_130', '33_498', '33_502', '33_505', '33_509', '33_51', '33_512', '33_516', '34_620', '34_621', '34_622', '34_623', '34_624', '34_626', '34_627', '34_712', '34_713', '34_714', '34_716', '34_717', '34_718', '34_719', '3_1', '3_10', '3_101', '3_102', '3_106', '3_108', '3_109', '3_11', '3_110'], 'p_deleted': ['1084_23', '1086_597'], 'site_sha': {'browse/2/index.html': 'eb3ebb2e292938bdc44fce20f1c0e25499c3fa83e867f7805fa54659e83ae25d', 'browse/28/index.html': '555facc692d03f4910a4f06a0c3c8a25fe304741786c5c742d0d78ee1502a670', 'browse/72/index.html': '8c3c1fbf09e66207bce753f13a4133ace5aba1bc332831383ebaef677b4f476b', 'browse/b/b-cartier/index.html': '8d7291b938ef4f84e28164d2915f37e18689600ff7f917c06121290fd3b3ee22', 'browse/b/b-celine/index.html': '76f4e41af3daf7012268b12a57da5648280cbd357ac19d420844b6562add384e', 'browse/b/b-chanel/index.html': '4a204eb5f1f9070fbea78ec1dc317c7073a6809c34c31c4a60530a7fe7468f6f', 'browse/b/b-chrome-hearts/index.html': 'a5c42367fedcf2959ef295b75302582fbf32f23389cfa5aab4c0a82fa4f5de05', 'browse/b/b-dior/index.html': 'e19d8dfc266ca1739aabda2e57f09c702aa2bc39b0364990518c93a388dc67f2', 'browse/b/b-hermes/index.html': '5e6acd5edefdcbaaf5718fe3ca014201e1daffdafb2e9495d20cc3f51326da50', 'browse/b/b-lv/index.html': 'c2cf6111c9bafe4eecc3283796d74734ce130124bad6b5673b095e77152e3f2c', 'browse/b/b-miu-miu/index.html': '84f9db7519bf930fad3e62bbd9429c692b6e3a056d5dc8804ff272f48852558a', 'browse/b/b-prada/index.html': 'f903f867da7b246a909464df842de4b9cda638220c5d69ca9522f155c9bf1b8d', 'browse/b/chanel/24/index.html': '81c61e3b047c8a9b971cda3ecf4d1c7a1a978d767aa9eb009e2ce1aee3a20b60', 'browse/b/chanel/bags/23/index.html': '5d526eff9eaa13a7efac1f172a2c97cc3751c4df0657dddb47191dabe8a1a510', 'browse/b/chrome-hearts/index.html': 'b46e34975c2fcb99a4111ef5e7edf43107953445009b626578b916473129be54', 'browse/b/glasses/index.html': '28f213b614d2118c01121351f259a632ca1094f48ba8bd287ba6227c6347e0cb', 'browse/b/louis-vuitton/bags/index.html': 'aebf64df4815f1552afcbc0d65111ae8e01490f4f04a69b84ead1335765c7686', 'browse/b/louis-vuitton/index.html': '2ac955b2d8605130202b97f96299c0a9d1a5b3a0a302e651d11ebed8ec430587', 'browse/b/miu-miu/4/index.html': 'e8087db0481142a0656bc1cf0bbea4881df4f3f81e0e84bbed85104a6687da26', 'browse/b/miu-miu/clothing/4/index.html': '9643ebe77aaa0f88c1184112c36903763f9dee34082fb06e953b07d10e8ca86b', 'browse/b/miu-miu/clothing/index.html': '1299f556fab850c21afc307506a3d28faeff953f3152794d3ae286816b75c0a9', 'browse/b/miu-miu/hat/index.html': '6de4ac4bc2633121227e0df4ebab0962b113a32be55c89ae474cd872dd12c415', 'browse/b/miu-miu/index.html': '7554508202273dbb7325146af39f0d399eca16fdfc72636e66c3487a819e999a', 'browse/b/miu-miu/padding/index.html': 'e50670a257164e3aae9cb6dfa61a8d15019969d4919090e730d564a49a81b530', 'browse/b/sunglasses/index.html': '2d511801ad8f82455379a244dfb1d2c2246878f488ce5ecedaa892d5f95afe0b', 'browse/g/bag/31/index.html': '0f63bb1e7081eafab96223f8b1c7321d7f8055e924c337b2f21789595cbb6622', 'browse/g/bag/index.html': '54c0b2ca85898bc678ab27e0977d2eda0411f5e18e34275715a2076b5ba8ded6', 'browse/g/clothes/10/index.html': 'e4828032ddcace5d9d385ed2e6487b62fc6bbe8d267eb1360eb73ca55b1ebe86', 'browse/g/clothes/index.html': 'e0dd94254812e543c158249199b1397b882dfb34f496fb4baddc8cfbf64dc26a', 'browse/g/hat/index.html': 'a0e27897f25947ad38be7cf67f7fafc936cdc3575bb839f4482a7667ffdbfaae', 'browse/index.html': '83668f21f45548a8ccb495f2a5951fc9980952bc7d57aeac40c86367b2153337', 'browse/m/lv-speedy/index.html': '8e0a50c2ae55ec17be2db05cd81d162f9015421f6c83123e689e81810dcc419f', 'sitemap-1.xml': '3836c299ae97a51f03eb660c898224ac6a71e70a7c4d46306495fe5f15a591ad', 'sitemap-3.xml': '025ce375c40cc252c8ffe4e19586cc406a5fdfbb021273ddc7427e6fdd7a6e9d', 'sitemap-7.xml': 'ec6cbf27e52e9a3ae337d59e20e47ccbc9cbecefc2b810aa558ec7f52e23d5d5', 'sitemap-browse.xml': '5c4655ea7714dbdea5019d9c3af0219e1d4b95b7e6e12335a1903286bd36df7d', 'sitemap.xml': 'c24f727c62c91fc9a4b414d39a14f8ddf72929ffbbf2204e758b31428b697954'}, 'hubs': {'browse/b/b-chrome-hearts': {'count': 85, 'sha': 'a5c42367fedcf2959ef295b75302582fbf32f23389cfa5aab4c0a82fa4f5de05', 'title': '크롬하츠 벨트·선글라스·키링 85점 미러급 레플리카 — 크렘 부티크 에디토리얼 셀렉션', 'bytes': 34082}, 'browse/b/b-hermes': {'count': 61, 'sha': '5e6acd5edefdcbaaf5718fe3ca014201e1daffdafb2e9495d20cc3f51326da50', 'title': '에르메스 벨트·선글라스·키링 61점 미러급 레플리카 — 크렘 부티크 에디토리얼 셀렉션', 'bytes': 27708}, 'browse/b/b-celine': {'count': 80, 'sha': '76f4e41af3daf7012268b12a57da5648280cbd357ac19d420844b6562add384e', 'title': '셀린느 벨트·선글라스·키링 80점 미러급 레플리카 — 크렘 부티크 에디토리얼 셀렉션', 'bytes': 32331}, 'browse/b/b-chanel': {'count': 141, 'sha': '4a204eb5f1f9070fbea78ec1dc317c7073a6809c34c31c4a60530a7fe7468f6f', 'title': '샤넬 벨트·선글라스·키링 141점 미러급 레플리카 — 크렘 부티크 에디토리얼 셀렉션', 'bytes': 46724}, 'browse/b/b-dior': {'count': 84, 'sha': 'e19d8dfc266ca1739aabda2e57f09c702aa2bc39b0364990518c93a388dc67f2', 'title': '디올 벨트·선글라스·키링 84점 미러급 레플리카 — 크렘 부티크 에디토리얼 셀렉션', 'bytes': 32893}, 'browse/b/b-miu-miu': {'count': 90, 'sha': '84f9db7519bf930fad3e62bbd9429c692b6e3a056d5dc8804ff272f48852558a', 'title': '미우미우 벨트·선글라스·키링 90점 미러급 레플리카 — 크렘 부티크 에디토리얼 셀렉션', 'bytes': 35084}, 'browse/b/b-prada': {'count': 89, 'sha': 'f903f867da7b246a909464df842de4b9cda638220c5d69ca9522f155c9bf1b8d', 'title': '프라다 벨트·선글라스·키링 89점 미러급 레플리카 — 크렘 부티크 에디토리얼 셀렉션', 'bytes': 34498}, 'browse/b/b-lv': {'count': 4, 'sha': 'c2cf6111c9bafe4eecc3283796d74734ce130124bad6b5673b095e77152e3f2c', 'title': '루이비통 벨트·선글라스·키링 4점 미러급 레플리카 — 크렘 부티크 에디토리얼 셀렉션', 'bytes': 13676}, 'browse/b/b-cartier': {'count': 7, 'sha': '8d7291b938ef4f84e28164d2915f37e18689600ff7f917c06121290fd3b3ee22', 'title': '까르띠에 벨트·선글라스·키링 7점 미러급 레플리카 — 크렘 부티크 에디토리얼 셀렉션', 'bytes': 14432}, 'browse/b/chrome-hearts': {'count': 85, 'sha': 'b46e34975c2fcb99a4111ef5e7edf43107953445009b626578b916473129be54', 'title': '크롬하츠 85점 미러급 레플리카 — 크렘 부티크 에디토리얼 셀렉션', 'bytes': 31684}, 'browse/b/glasses': {'count': 67, 'sha': '28f213b614d2118c01121351f259a632ca1094f48ba8bd287ba6227c6347e0cb', 'title': '안경 미러급 레플리카 67점 — 크렘 부티크 에디토리얼', 'bytes': 30308}, 'browse/b/sunglasses': {'count': 517, 'sha': '2d511801ad8f82455379a244dfb1d2c2246878f488ce5ecedaa892d5f95afe0b', 'title': '선글라스 미러급 레플리카 517점 — 크렘 부티크 에디토리얼', 'bytes': 141821}}, 'ghost_pages': {'browse/2/index.html': {'sha': 'eb3ebb2e292938bdc44fce20f1c0e25499c3fa83e867f7805fa54659e83ae25d', 'cards': 477}, 'browse/28/index.html': {'sha': '555facc692d03f4910a4f06a0c3c8a25fe304741786c5c742d0d78ee1502a670', 'cards': 479}, 'browse/72/index.html': {'sha': '8c3c1fbf09e66207bce753f13a4133ace5aba1bc332831383ebaef677b4f476b', 'cards': 479}, 'browse/b/chanel/24/index.html': {'sha': '81c61e3b047c8a9b971cda3ecf4d1c7a1a978d767aa9eb009e2ce1aee3a20b60', 'cards': 379}, 'browse/b/chanel/bags/23/index.html': {'sha': '5d526eff9eaa13a7efac1f172a2c97cc3751c4df0657dddb47191dabe8a1a510', 'cards': 232}, 'browse/b/louis-vuitton/bags/index.html': {'sha': 'aebf64df4815f1552afcbc0d65111ae8e01490f4f04a69b84ead1335765c7686', 'cards': 239}, 'browse/b/louis-vuitton/index.html': {'sha': '2ac955b2d8605130202b97f96299c0a9d1a5b3a0a302e651d11ebed8ec430587', 'cards': 479}, 'browse/b/miu-miu/4/index.html': {'sha': 'e8087db0481142a0656bc1cf0bbea4881df4f3f81e0e84bbed85104a6687da26', 'cards': 479}, 'browse/b/miu-miu/clothing/4/index.html': {'sha': '9643ebe77aaa0f88c1184112c36903763f9dee34082fb06e953b07d10e8ca86b', 'cards': 239}, 'browse/b/miu-miu/clothing/index.html': {'sha': '1299f556fab850c21afc307506a3d28faeff953f3152794d3ae286816b75c0a9', 'cards': 238}, 'browse/b/miu-miu/hat/index.html': {'sha': '6de4ac4bc2633121227e0df4ebab0962b113a32be55c89ae474cd872dd12c415', 'cards': 222}, 'browse/b/miu-miu/index.html': {'sha': '7554508202273dbb7325146af39f0d399eca16fdfc72636e66c3487a819e999a', 'cards': 477}, 'browse/b/miu-miu/padding/index.html': {'sha': 'e50670a257164e3aae9cb6dfa61a8d15019969d4919090e730d564a49a81b530', 'cards': 172}, 'browse/g/bag/31/index.html': {'sha': '0f63bb1e7081eafab96223f8b1c7321d7f8055e924c337b2f21789595cbb6622', 'cards': 425}, 'browse/g/bag/index.html': {'sha': '54c0b2ca85898bc678ab27e0977d2eda0411f5e18e34275715a2076b5ba8ded6', 'cards': 479}, 'browse/g/clothes/10/index.html': {'sha': 'e4828032ddcace5d9d385ed2e6487b62fc6bbe8d267eb1360eb73ca55b1ebe86', 'cards': 479}, 'browse/g/clothes/index.html': {'sha': 'e0dd94254812e543c158249199b1397b882dfb34f496fb4baddc8cfbf64dc26a', 'cards': 478}, 'browse/g/hat/index.html': {'sha': 'a0e27897f25947ad38be7cf67f7fafc936cdc3575bb839f4482a7667ffdbfaae', 'cards': 479}, 'browse/index.html': {'sha': '83668f21f45548a8ccb495f2a5951fc9980952bc7d57aeac40c86367b2153337', 'cards': 479}, 'browse/m/lv-speedy/index.html': {'sha': '8e0a50c2ae55ec17be2db05cd81d162f9015421f6c83123e689e81810dcc419f', 'cards': 204}}, 'sm_counts': {'sitemap-1.xml': 4997, 'sitemap-3.xml': 4997, 'sitemap-7.xml': 6167, 'sitemap-browse.xml': 965}, 'unch': {'index.html': '74f295afdd927e2394d2be446e53794f4b7b9094', 'contact.js': '1bb91d69075684e877da7ad1b74d89e8309637fe', 'robots.txt': '3b332ae6449b2f73a0ff24b591d6b819f685a0c2', '404.html': 'f012b7f6a6615cd7a23069a48fd4ca445d664b84', 'manifest.json': '835979eeeb623eb93f5c6dee7eb579e0331b9f10', 'stat.js': '62c2b688a6afae12177a6c7bda68cea0b5cbd8b0', 'sitemap-2.xml': '48173213a2bb83d8abb1006de378a5d7611571e5', 'sitemap-4.xml': 'aace9fd24a117d1fe53d4b1f2449265e260ecc69', 'sitemap-5.xml': 'd1934928298fe342b122807727e4dab1b10cdb88', 'sitemap-6.xml': '599900494e309dd719fe2fc3f8d406cd4218b11d', 'sitemap-m.xml': '19f2a1a90bd42e767b131d5ee941d6863b9bdd81', 'sitemap-guide.xml': '985ada62005e2fcae4f65fdbd84e895b4feadb7a', 'data/edited.json': '48c110d9f96425b7a03dc47796a4d6562b431159', 'data/moved.json': 'bf298777f5a874dc0836764d13c385b8e584313d', 'data/duplicates.json': '4490d62334a49a25d2d370e2597e52dd0985f6f0', 'data/merged.json': '4d6b9ff91f6ae5d6db042a255f36ca62e8bbbdcd', 'data/restore-removed.json': 'cfcaf04a248d3ca6fdb69e438a39a970a53f003f', 'data/duplicates-ids.json': '401dbae04ff8a06b5140986024158ada5005f1ff', 'browse/b/c-burberry/index.html': '5562e214b18d868b75878ede78c1904a02643252', 'browse/b/hermes/index.html': '7caf31b935702af6695c3e1ca018e3c9a82eb272', 'browse/b/chanel/index.html': 'c81a8740298f27356b77cd1265bb1e50a9de9841', 'browse/g/shoes/index.html': '0bd5a0f8a6bb8637cd10724dac02073c9db52259', 'browse/m/index.html': '883af5ea5fd3e5ed515605e63198e39f1361558a'}, 'site_count': 37}
+          SITE = 'creme'
+          T = 36159
+          DEL_IDS = ['1084_23', '1086_597']
+
+          assert rr['total'] == T and rr['new'] == 0 and rr['same'] == T - len(EXP['p_changed']) and rr['changed'] == len(EXP['p_changed']), rr
+          assert rr['gone'] == EXP['p_deleted'] and rr['dirs'] == T, (rr['gone'], rr['dirs'])
+          assert sorted(rr['changed_ids']) == EXP['p_changed'], (len(rr['changed_ids']), len(EXP['p_changed']))
+
+          out = subprocess.run(['git', 'status', '--porcelain', '-uall'], capture_output=True, text=True).stdout
+          chg = set(); dele = set()
+          for ln in out.splitlines():
+              if not ln.strip():
+                  continue
+              st = ln[:2]; p = ln[3:].split(' -> ')[-1].strip('"')
+              if 'D' in st: dele.add(p)
+              else: chg.add(p)
+          data_files = set(sm['data_files']); site_files = set(man['files'])
+          pchg = {p for p in chg if p.startswith('p/')}
+          other = chg - data_files - site_files - pchg
+          assert not other, ('unexpected changed', sorted(other)[:10])
+          assert dele == set(sm.get('deletes') or []) | {'p/%s/index.html' % x for x in EXP['p_deleted']}, ('deleted', sorted(dele)[:10])
+          assert data_files <= chg, ('data missing', len(data_files - chg))
+          assert site_files <= chg, ('site missing', len(site_files - chg))
+          assert all(re.fullmatch(r'p/[^/]+/index\.html', p) for p in pchg)
+          pids = {p.split('/')[1] for p in pchg}
+          assert pids == set(EXP['p_changed']), ('pids differ', sorted(pids ^ set(EXP['p_changed']))[:10])
+          print('changed paths ok: data', len(data_files), 'site', len(site_files), 'p', len(pchg), 'deleted', len(dele))
+
+          for rel, h in sm['data_sha256'].items():
+              assert sha256f(rel) == h, ('data sha', rel)
+
+          m = json.load(open('data/meta.json', encoding='utf-8'))
+          assert m['total'] == T and m['updated'] == '2026-12-28T03:01:50.436Z' and m['latest'] == 1798376382, (m['total'], m['updated'])
+          assert m['light']['v'] == 2 and m['light']['bucket'] == 64 and m['light']['tag'] == '2026-12-28T03:01:50.436Z', m['light']
+          assert 'stale' not in m['light'] or m['light'].get('stale') in (None, False), m['light']
+          assert m['feed'] == {'all': 121, 'chunk': 300}, m['feed']
+          assert m['fewphoto']['count'] == 3 and m['sizediff']['count'] == 1, (m['fewphoto'], m['sizediff'])
+          g = {x['key']: x['count'] for x in m['groups']}
+          assert g == {'bag': 14992, 'clothes': 5484, 'shoes': 9455, 'wallet': 2253, 'watch': 445, 'jewelry': 1236, 'hat': 1653, 'belt': 641}, g
+          bc = {x['slug']: x['count'] for x in m['categories']}
+          assert len(m['categories']) == 140, len(m['categories'])
+          for k_, v_ in {'chanel': 5560, 'hermes': 1986, 'lv': 1270, 'ysl': 1056, 'prada': 1046, 'miu-miu': 673, 'celine': 715, 'the-row': 526, 'bv': 667, 'dior': 444, 'goyard': 220, 'balenciaga': 267, 'loewe': 331, 'bvlgari': 0, 'gucci': 80, 'fendi': 48, 'alaia': 50, 'lemaire': 34, 'maison-margiela': 19, 'c-chanel': 1268, 'c-miu-miu': 984, 'c-dior': 904, 'c-prada': 595, 'c-moncler': 558, 'c-lv': 502, 'c-hermes': 216, 'c-celine': 143, 'c-loewe': 92, 'c-max-mara': 57, 'c-ysl': 55, 'c-gucci': 40, 'c-loro-piana': 33, 'c-valentino': 6, 'c-bv': 2, 'c-fendi': 4, 's-chanel': 2875, 's-miu-miu': 1293, 's-prada': 1055, 's-dior': 1123, 's-celine': 635, 's-ysl': 427, 's-lv': 458, 's-maison-margiela': 353, 's-hermes': 348, 's-alaia': 196, 's-loro-piana': 161, 's-bv': 91, 's-manolo-blahnik': 72, 's-balmain': 4, 's-gucci': 122, 's-roger-vivier': 66, 's-loewe': 58, 's-valentino': 44, 's-the-row': 53, 's-balenciaga': 21, 'wt-rolex': 123, 'wt-omega': 56, 'wt-patek-philippe': 50, 'wt-audemars-piguet': 33, 'wt-iwc': 27, 'wt-cartier': 27, 'wt-panerai': 15, 'wt-vacheron-constantin': 24, 'wt-richard-mille': 22, 'wt-roger-dubuis': 14, 'wt-breitling': 12, 'wt-jaeger-lecoultre': 8, 'wt-longines': 7, 'wt-tudor': 6, 'wt-chanel': 2, 'wt-bvlgari': 2, 'wt-hublot': 2, 'wt-chopard': 1, 'wt-piaget': 1, 'wt-jacob-co': 1, 'wt-glashutte': 4, 'wt-bell-ross': 1, 'wt-emporio-armani': 1, 'wt-zenith': 1, 'w-lv': 836, 'w-chanel': 756, 'w-dior': 196, 'w-bv': 156, 'w-goyard': 105, 'w-ysl': 34, 'w-celine': 45, 'w-miu-miu': 0, 'w-loewe': 0, 'w-prada': 99, 'w-hermes': 26, 'w-the-row': 0, 'w-balenciaga': 0, 'j-chanel': 674, 'j-dior': 224, 'j-lv': 160, 'j-celine': 91, 'j-miu-miu': 40, 'j-prada': 15, 'j-vca': 8, 'j-loewe': 1, 'j-bv': 0, 'j-hermes': 0, 'j-ysl': 0, 'h-chanel': 456, 'h-miu-miu': 254, 'h-gucci': 140, 'h-dior': 222, 'h-celine': 135, 'h-lv': 108, 'h-prada': 76, 'h-fendi': 55, 'h-loewe': 4, 'h-hermes': 101, 'b-chanel': 141, 'b-lv': 4, 'b-prada': 89, 'b-miu-miu': 90, 'b-ysl': 0, 'b-bv': 0, 'b-celine': 80, 'b-dior': 84, 'b-gucci': 0, 'b-maison-margiela': 0, 'wt-breguet': 5, 'jewelry': 0, 'scarf': 0, 'c-louis-vuitton': 0, 'w-maison-margiela': 0, 'b-balenciaga': 0, 'b-hermes': 61, 'b-loewe': 0, 'b-the-row': 0, 'j-cartier': 23, 'h-burberry': 2, 'w-gucci': 0, 'c-the-row': 10, 'c-burberry': 15, 'h-moncler': 100, 'b-chrome-hearts': 85, 'b-cartier': 7}.items():
+              assert bc.get(k_) == v_, (k_, bc.get(k_), v_)
+          assert m['light']['sub'] == {'bag': {'shoulder': {'n': 49, 'count': 14491}, 'clutch': {'n': 1, 'count': 275}, 'backpack': {'n': 1, 'count': 224}}, 'clothes': {'outer': {'n': 9, 'count': 2493}, 'onepiece': {'n': 1, 'count': 263}, 'top': {'n': 7, 'count': 1971}, 'bottom': {'n': 3, 'count': 757}}, 'shoes': {'sneakers': {'n': 6, 'count': 1683}, 'loafer': {'n': 16, 'count': 4532}, 'boots': {'n': 5, 'count': 1451}, 'sandal': {'n': 6, 'count': 1789}}}, m['light']['sub']
+          assert m['season']['week']['count'] == 2170 and m['season']['week']['cut'] == 1797822110, m['season']
+          assert m['season']['winter']['count'] == 4092 and m['season']['holiday']['count'] == 24447, m['season']
+          print('meta ok')
+
+          # s-* 파일: 건수·띄어쓰기·세부분류·이름
+          srows = {}
+          for fn, n in {'bag': 14992, 'clothes': 5484, 'shoes': 9455, 'wallet': 2253, 'watch': 445, 'jewelry': 1236, 'hat': 1653, 'belt': 641}.items():
+              arr = json.load(open('data/s-%s.json' % fn, encoding='utf-8'))
+              assert len(arr) == n, (fn, len(arr), n)
+              assert not any(' ' not in str(r[0]) for r in arr), ('no space name', fn)
+              srows[fn] = {str(r[5]): r for r in arr}
+          bag, cl, sh, belt = srows['bag'], srows['clothes'], srows['shoes'], srows['belt']
+          assert bag['99_10937'][10] == '클러치' and bag['21_3342'][10] == '숄더·크로스·토트' and bag['21_4444'][10] == '클러치'
+          assert bag['3_108'][0] == '보테가 베네타 가방' and bag['21_6880'][0] == '샤넬 가방' and bag['34_623'][0] == '프라다 가방'
+          assert cl['15_736'][10] == '원피스' and cl['15_728'][2] == '니트' and cl['7_751'][10] == '아우터' and cl['6_1034'][10] == '하의'
+          assert cl['5_56'][10] == '아우터' and cl['6_258'][10] == '상의' and cl['6_1024'][10] == '상의' and cl['6_1025'][10] == '상의'
+          assert cl['6_1044'][10] == '상의' and cl['15_734'][10] == '상의'
+          assert sh['39_12'][10] == '부츠' and sh['38_391'][10] == '샌들/슬리퍼' and sh['39_16'][10] == '구두/로퍼'
+          assert belt['1086_33'][0] == '까르띠에 안경' and belt['1086_33'][1] == 'CARTIER' and belt['1086_33'][4] == 'b-cartier'
+          assert belt['1086_108'][0] == '까르띠에 선글라스' and belt['1086_130'][0] == '크롬하츠 선글라스' and belt['1086_284'][0] == '크롬하츠 선글라스'
+          assert belt['1086_554'][2] == '안경' and belt['1086_72'][2] == '안경'
+          assert belt['1086_72'][0] == '크롬하츠 안경' and belt['1086_155'][0] == '프라다 선글라스' and belt['1086_258'][0] == '셀린느 선글라스'
+          cc = collections.Counter(r[0] for r in json.load(open('data/s-belt.json', encoding='utf-8')))
+          assert cc['까르띠에 안경'] == 1 and cc['까르띠에 선글라스'] == 6 and cc['크롬하츠 안경'] == 21 and cc['크롬하츠 선글라스'] == 64 and cc['샤넬 안경'] == 12, cc
+          print('s files ok')
+
+          # n 조각
+          nb_all = {}
+          nfiles = 0; nrows = 0
+          for f in sorted(glob.glob('data/n/*.json')):
+              arr = json.load(open(f, encoding='utf-8')); nfiles += 1; nrows += len(arr)
+              for it in arr:
+                  nb_all[str(it['i'])] = it
+                  assert ' ' in str(it['n']), ('no space', f, it['i'])
+                  if str(it['i']).startswith('1086_'):
+                      assert not re.search(r'[\u4e00-\u9fff\u3400-\u4dbf]', str(it.get('title') or '')), ('han', it['i'])
+          assert nfiles == 233 and nrows == 2 * T, (nfiles, nrows)
+          assert nb_all['1086_33']['b'] == 'CARTIER' and nb_all['1086_33']['x'] == 'b-cartier' and nb_all['1086_33']['c'] == '안경'
+          assert nb_all['1086_33']['n'] == '까르띠에 안경' and nb_all['1086_33']['nd'] == '까르띠에 안경'
+          assert nb_all['1086_130']['x'] == 'b-chrome-hearts' and nb_all['1086_130']['n'] == '크롬하츠 선글라스'
+          assert nb_all['1086_284']['x'] == 'b-chrome-hearts' and nb_all['1086_284']['n'] == '크롬하츠 선글라스'
+          assert nb_all['1086_155']['c'] == '선글라스' and nb_all['1086_155']['n'] == '프라다 선글라스'
+          assert nb_all['1086_554']['c'] == '안경' and nb_all['1086_554']['n'] == '샤넬 안경'
+          assert nb_all['1086_72']['c'] == '안경' and nb_all['1086_72']['n'] == '크롬하츠 안경'
+          assert nb_all['15_728']['c'] == '니트' and nb_all['15_728']['n'] == '미우미우 의류'
+          assert nb_all['3_108']['n'] == '보테가 베네타 가방' and nb_all['21_6880']['n'] == '샤넬 가방'
+          for pid in ('1086_30', '1086_36', '1086_418', '1086_451', '1086_454', '1086_462', '1086_465', '106_9806'):
+              assert str(nb_all[pid].get('cv') or '').startswith('https://'), ('cv', pid, nb_all[pid].get('cv'))
+          assert nb_all['1085_8']['n'] == '에르메스 판초' and nb_all['1084_208']['n'] == '에르메스 핵아도'
+          print('n ok')
+
+          # nx · 청크 합계
+          nx = json.load(open('data/nx.json', encoding='utf-8'))
+          for grp in ('n', 'c'):
+              keys = {re.sub(r'-\d+\.json$', '', os.path.basename(p)) for p in glob.glob('data/%s/*.json' % grp)}
+              assert keys == set(nx[grp].keys()), (grp, keys ^ set(nx[grp].keys()))
+              for key, arr in nx[grp].items():
+                  fs = glob.glob('data/%s/%s-*.json' % (grp, key))
+                  fs.sort(key=lambda p: int(re.search(r'-(\d+)\.json$', p).group(1)))
+                  assert len(arr) == len(fs), ('nx chunk count', grp, key, len(arr), len(fs))
+                  assert sum(arr) == sum(len(json.load(open(p, encoding='utf-8'))) for p in fs), ('nx sum', grp, key)
+          assert sum(nx['n']['all']) == T and len(nx['n']['all']) == 121 and sum(nx['n']['clothes']) == {'bag': 14992, 'clothes': 5484, 'shoes': 9455, 'wallet': 2253, 'watch': 445, 'jewelry': 1236, 'hat': 1653, 'belt': 641}['clothes']
+          assert nx['c']['b-cartier'] == [7] and nx['c']['b-hermes'] == [61] and nx['c']['b-chrome-hearts'] == [85] and nx['c']['b-celine'] == [80]
+          trows = sum(len(json.load(open(f, encoding='utf-8'))) for f in glob.glob('data/t/*.json'))
+          pirows = sum(len(json.load(open(f, encoding='utf-8'))) for f in glob.glob('data/pi/*.json'))
+          crows = sum(len(json.load(open(f, encoding='utf-8'))) for f in glob.glob('data/c/*.json'))
+          srows_all = sum(len(json.load(open(f, encoding='utf-8'))) for f in glob.glob('data/s-*.json'))
+          lrows = sum(len(json.load(open(f, encoding='utf-8'))) for f in glob.glob('data/l/n/all-*.json'))
+          mrows = sum(len(json.load(open(f, encoding='utf-8'))) for f in glob.glob('data/m/*.json'))
+          assert (trows, pirows, crows, srows_all, lrows, mrows) == (T, 2 * T + 3, T, T, T, T), (trows, pirows, crows, srows_all, lrows, mrows)
+          assert len(glob.glob('data/n/*.json')) == 233 and len(glob.glob('data/l/n/*.json')) == 233 and len(glob.glob('data/l/s/*.json')) == 104
+          assert os.path.isfile('data/c/b-cartier-0.json') and os.path.isfile('data/l/c/b-cartier-0.json') and os.path.isfile('data/t/b-cartier-0.json')
+          assert os.path.isfile('data/m/b-cartier-0-0.json') and not os.path.exists('data/m/b-hermes-0-1.json')
+          for pid in DEL_IDS:
+              for f in glob.glob('data/n/*.json') + glob.glob('data/t/*.json') + glob.glob('data/pi/*.json') + glob.glob('data/c/*.json') + glob.glob('data/s-*.json') + glob.glob('data/l/n/*.json') + glob.glob('data/l/c/*.json') + glob.glob('data/l/s/*.json') + glob.glob('data/m/*.json'):
+                  assert ('"%s"' % pid) not in open(f, encoding='utf-8').read(), ('stale deleted', pid, f)
+          am = json.load(open('data/ambiguous.json', encoding='utf-8'))
+          assert len(am['items']) == 3952 and not any(str(x.get('i')) in DEL_IDS for x in am['items'])
+          print('nx/shard ok')
+
+          # /p/ 스텁
+          for pid, sh in EXP['sample_sha'].items():
+              assert gitsha('p/%s/index.html' % pid) == sh, ('stub sha', pid)
+          for pid, nm in EXP['sample_names'].items():
+              s = open('p/%s/index.html' % pid, encoding='utf-8').read()
+              t = re.search(r'<title>(.*?)</title>', s).group(1)
+              assert nm in t, (pid, t)
+              assert re.search(r'<h1>(.*?)</h1>', s).group(1) == nm, ('h1', pid)
+              assert 'content="index, follow"' in s and 'noindex' not in s, ('robots', pid)
+              assert '<link rel="canonical" href="https://wldms141692-debug.github.io/p/%s/">' % pid in s, ('canonical', pid)
+              assert '6vividmk-ui' not in s
+              for k in ['미러급', '하이엔드 레플리카', '해외최상급', '최상위']:
+                  assert k in s, ('kw4', pid, k)
+          for pid in EXP['sample_body']:
+              s = open('p/%s/index.html' % pid, encoding='utf-8').read()
+              assert 'class="pdesc"' in s and '상품 설명' in s and s.count('class="pdesc"') == 1, ('pdesc', pid)
+          for pid in EXP['sample_nobody']:
+              s = open('p/%s/index.html' % pid, encoding='utf-8').read()
+              assert 'class="pdesc"' not in s, ('pdesc unexpected', pid)
+          for pid in EXP['p_changed']:
+              s = open('p/%s/index.html' % pid, encoding='utf-8').read()
+              assert 'content="index, follow"' in s and '<link rel="canonical" href="https://wldms141692-debug.github.io/p/%s/">' % pid in s, ('chg page', pid)
+          for pid in EXP['p_deleted']:
+              assert not os.path.exists('p/%s' % pid), ('deleted dir exists', pid)
+          dirs = len([d for d in os.listdir('p') if os.path.isdir(os.path.join('p', d))])
+          assert dirs == T, dirs
+          print('stubs ok', dirs)
+
+          # 사이트 파일
+          for relp, sh in EXP['site_sha'].items():
+              assert sha256f(relp) == sh, ('site sha', relp)
+          assert len(EXP['site_sha']) == EXP['site_count']
+          for hp, hh in EXP['hubs'].items():
+              s = open(hp + '/index.html', encoding='utf-8').read()
+              assert sha256f(hp + '/index.html') == hh['sha'], ('hub sha', hp)
+              assert '<link rel="canonical" href="https://wldms141692-debug.github.io/%s/">' % hp in s
+              assert 'class="seoGuide"' in s and s.count('<details class="seoFaq"') == 2 and 'class="seoRelated"' in s
+              assert s.count('content="index, follow"') >= 1 and 'noindex' not in s
+              assert s.count('<img ') == hh['count'] and s.count('No.') >= hh['count'], (hp, s.count('<img '), hh['count'])
+              for bad in ('할인', '특가', '세일', '무료', '1만원'):
+                  assert bad not in s, (hp, bad)
+              assert '6vividmk-ui' not in s
+          for rel, g in EXP['ghost_pages'].items():
+              s = open(rel, encoding='utf-8').read()
+              assert sha256f(rel) == g['sha'], ('ghost page sha', rel)
+              assert s.count('<li><a href="/p/') == g['cards'], (rel, s.count('<li><a href="/p/'), g['cards'])
+              for gid in ['1081_144', '1078_41', '1078_55', '1078_58', '15_550', '21_7666']:
+                  assert gid not in s, (rel, gid)
+              for bad in ('1086_597', '1084_23'):
+                  assert ('/p/%s/' % bad) not in s, (rel, bad)
+          sm1 = open('sitemap-1.xml', encoding='utf-8').read()
+          l1 = re.findall(r'<loc>(.*?)</loc>', sm1)
+          assert len(l1) == 4997 and len(set(l1)) == len(l1)
+          assert 'https://wldms141692-debug.github.io/browse/' not in l1
+          for gid in ['1081_144', '1078_41', '1078_55', '1078_58', '15_550', '21_7666']:
+              assert ('/p/%s/' % gid) not in sm1
+          sm3 = open('sitemap-3.xml', encoding='utf-8').read()
+          assert sm3.count('<loc>') == 4997 and len(set(re.findall(r'<loc>(.*?)</loc>', sm3))) == 4997
+          sm7 = open('sitemap-7.xml', encoding='utf-8').read()
+          l7 = re.findall(r'<loc>(.*?)</loc>', sm7)
+          assert len(l7) == 6167 and len(set(l7)) == 6167
+          i1 = l7.index('https://wldms141692-debug.github.io/p/1086_1/')
+          assert l7[i1 - 1] == 'https://wldms141692-debug.github.io/p/1085_195/' and l7[-1] == 'https://wldms141692-debug.github.io/p/1086_598/' and l7[i1 + 597 - 1] == 'https://wldms141692-debug.github.io/p/1086_598/'
+          smb = open('sitemap-browse.xml', encoding='utf-8').read()
+          assert smb.count('<url>') == 965
+          assert '<loc>https://wldms141692-debug.github.io/browse/b/b-cartier/</loc><lastmod>2026-12-28</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>' in smb
+          for hp in EXP['hubs']:
+              if hp.startswith('browse/b/b-') or hp in ('browse/b/chrome-hearts', 'browse/b/glasses', 'browse/b/sunglasses'):
+                  pass
+          locs_smb = re.findall(r'<loc>(.*?)</loc>', smb)
+          assert len(set(locs_smb)) == 965
+          for d_ in DEL_IDS:
+              assert ('/p/%s/' % d_) not in smb and ('/p/%s/' % d_) not in sm3 and ('/p/%s/' % d_) not in sm7, d_
+          for sname, cnt in (('sitemap-2.xml', None), ('sitemap-4.xml', None)):
+              pass
+          smx = open('sitemap.xml', encoding='utf-8').read()
+          assert len(re.findall(r'<lastmod>2026-12-28</lastmod>', smx)) == 5 and '<lastmod>2026-12-25</lastmod>' in smx
+          print('site files ok')
+
+          # index·불변
+          idx = open('index.html', encoding='utf-8').read()
+          assert idx.count('id="seoGuideHome"') == 1 and idx.count('<details class="seoFaq"') == 2 and idx.count('class="seoRelated"') == 1
+          assert idx.count('class="seoNav"') == 1
+          assert 'gap:5px;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-end;' in idx
+          assert 'admFreshStart' in idx and 'ADM_FRESH_TTL' in idx and 'bagModelTimer' in idx
+          assert '앱 다운받으면' not in idx and 'sw.js' not in idx and '앱 추가' not in idx
+          assert "var no = String(p.d == null ? '' : p.d).trim();" in idx and "[No.' + no + '] " in idx
+          if SITE == 'aura':
+              assert idx.count('36,159') == 2 and '36,161' not in idx, (idx.count('36,159'), idx.count('36,161'))
+          if SITE == 'creme':
+              assert 'The Crème Edit,<br>Chosen by Hand' in idx
+          else:
+              assert 'The Crème Edit' not in idx
+          for k, v in EXP['unch'].items():
+              assert os.path.isfile(k), ('unch missing', k)
+              assert gitsha(k) == v, ('unchanged changed', k, gitsha(k)[:16], v[:16])
+          assert 's5pXXyHe' not in open('contact.js', encoding='utf-8').read()
+          EXPECT_URL = 'https://open.kakao.com/o/s83CLg3i' if SITE == 'creme' else 'https://open.kakao.com/o/sMUN8c0i'
+          expect_arr = ','.join(str(b) for b in EXPECT_URL.encode())
+          cj = open('contact.js', encoding='utf-8').read()
+          assert expect_arr in cj, ('contact.js link code', SITE)
+          if SITE == 'creme':
+              assert 'sMUN8c0i' not in cj
+          assert expect_arr in idx, ('index link code', SITE)
+          if SITE != 'creme':
+              assert 's83CLg3i' not in cj and 's83CLg3i' not in idx
+          print('index + unch ok', len(EXP['unch']))
+          print('GUARD PASS')
+          PY
+
+      - name: 커밋·푸시
+        run: |
+          set -euo pipefail
+          if [ -n "$(git status --porcelain)" ]; then
+            git add -A
+            git commit -q -m "12/28 1번 86b0f77c2 증분 동기화 — 의류·신발 세부분류 · 가방 빈칸 14 · 백팩→가방 · 안경 브랜드(b-cartier) · 안경↔선글라스 · cv 8건 · b-cartier 허브 · 사이트맵 정리 · 유령 카드 제거" --no-verify
+            for i in 1 2 3; do
+              if git push origin HEAD:main; then break; fi
+              echo "push 재시도 $i"; sleep 5
+              git pull --rebase origin main || true
+            done
+          else
+            echo "바꿀 것 없음 — 이미 반영됨"
+          fi
+          echo "HEAD $(git rev-parse HEAD)"
+
+      - name: 임시 워크플로 삭제
+        run: |
+          set -euo pipefail
+          if [ -f .github/workflows/sync1228b.yml ]; then
+            git rm -q .github/workflows/sync1228b.yml
+            git commit -q -m "임시 동기화 워크플로 제거 [skip ci]" --no-verify
+            for i in 1 2 3; do
+              if git push origin HEAD:main; then break; fi
+              sleep 5
+              git pull --rebase origin main || true
+            done
+          fi
+          echo "FINAL $(git rev-parse HEAD)"
+
+      - name: 라이브 반영 확인 (meta·b-cartier 허브·삭제 404·사이트맵·유령 카드 제거·홈, 최대 54회)
+        run: |
+          set -euo pipefail
+          url="https://wldms141692-debug.github.io"
+          ok=no
+          for i in $(seq 1 54); do
+            code=$(curl -sS -m 20 -o /tmp/live_meta.json -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/data/meta.json?notrack=1&v=ci$(date +%s)$i" || true)
+            mt=$(python3 -c "import json;print(json.load(open('/tmp/live_meta.json')).get('total'))" 2>/dev/null || echo x)
+            mu=$(python3 -c "import json;print(json.load(open('/tmp/live_meta.json')).get('updated'))" 2>/dev/null || echo x)
+            st=$(python3 -c "import json;m=json.load(open('/tmp/live_meta.json'));print('yes' if not m.get('light',{}).get('stale') else 'no')" 2>/dev/null || echo x)
+            c1=$(curl -sS -m 20 -o /tmp/live_hub.html -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/browse/b/b-cartier/?notrack=1&v=ci$(date +%s)$i" || true)
+            c2=$(curl -sS -m 20 -o /dev/null -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/p/1084_23/?notrack=1&v=ci$(date +%s)$i" || true)
+            c3=$(curl -sS -m 20 -o /tmp/live_sm7.xml -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/sitemap-7.xml?notrack=1&v=ci$(date +%s)$i" || true)
+            c4=$(curl -sS -m 20 -o /tmp/live_browse.html -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/browse/?notrack=1&v=ci$(date +%s)$i" || true)
+            c5=$(curl -sS -m 20 -o /tmp/live_idx.html -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/?notrack=1&v=ci$(date +%s)$i" || true)
+            c6=$(curl -sS -m 20 -o /tmp/live_p1.html -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/p/1086_33/?notrack=1&v=ci$(date +%s)$i" || true)
+            wf=$(curl -sS -m 20 -o /dev/null -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/.github/workflows/sync1228b.yml?v=ci$(date +%s)$i" || true)
+            echo "try $i meta $code $mt $mu stale=$st hub $c1 del $c2 sm7 $c3 br $c4 idx $c5 p33 $c6 wf $wf"
+            if [ "$code" = "200" ] && [ "$mt" = "36159" ] && [ "$mu" = "2026-12-28T03:01:50.436Z" ] && [ "$st" = "yes" ] && [ "$c1" = "200" ] && [ "$c2" = "404" ] && [ "$c3" = "200" ] && [ "$c4" = "200" ] && [ "$c5" = "200" ] && [ "$c6" = "200" ] && [ "$wf" = "404" ]; then
+              t6=$(grep -o '<title>[^<]*</title>' /tmp/live_p1.html | head -1 || true)
+              if [[ "$t6" = *'까르띠에 안경'* ]] \
+                 && grep -qF 'id="seoGuide"' /tmp/live_hub.html && grep -qF 'No.' /tmp/live_hub.html && grep -qF '까르띠에' /tmp/live_hub.html \
+                 && [ "$(grep -o '<loc>' /tmp/live_sm7.xml | wc -l)" = "6167" ] && ! grep -qF '/p/21_7666/' /tmp/live_sm7.xml \
+                 && ! grep -qF '1081_144' /tmp/live_browse.html && ! grep -qF '1078_41' /tmp/live_browse.html \
+                 && grep -qF 'id="seoGuideHome"' /tmp/live_idx.html && grep -qF 'class="seoFaq"' /tmp/live_idx.html \
+                 && grep -qF 'gap:5px;flex-direction:row;flex-wrap:wrap' /tmp/live_idx.html \
+                 && grep -qF 'CREME BOUTIQUE' /tmp/live_idx.html ; then ok=yes; break; fi
+            fi
+            sleep 10
+          done
+          echo "live ok=$ok"
+          test "$ok" = yes
