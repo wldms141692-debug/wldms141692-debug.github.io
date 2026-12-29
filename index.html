@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" class="rxd rx-creme">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1572,6 +1572,418 @@ body.shared-view #wishSavePhotos{display:none !important}
 .d-model-link:active{opacity:.82}
 </style>
 <script src="/contact.js" defer></script>
+<!-- ===== rx-design 2026-12-28: creme full redesign (4-site differentiation) ===== -->
+<link id="rx-fonts" rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Noto+Serif+KR:wght@300;400;500;600&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript id="rx-fonts-ns"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Noto+Serif+KR:wght@300;400;500;600&family=Noto+Sans+KR:wght@300;400;500;700&display=swap"></noscript>
+<style id="rx-design">
+/* ============================================================================
+   CREME BOUTIQUE — "Blush Parisian Editorial Magazine"  (rx-creme, 2026-12-28)
+   소프트 블러시 아이보리 #FFF9F6 · 더스티 로즈우드 #9A5C61 · 웜 코코아 #342624
+   클래식 세리프 마스트헤드 · 비대칭 2단 라운드 분할 히어로(28px) · 소프트 라운드 카드 · 로즈우드 필 버튼
+   모든 규칙은 html.rx-creme 로 스코프해 기존 CSS 위에 덧씌운다.
+   ========================================================================== */
+html.rx-creme{
+  --bg:#FFF9F6; --paper:#FFFFFF; --ink:#342624; --ink-soft:#4B3836; --muted:#A28C8B;
+  --line:#E8D7D6; --line-soft:#F2E5E4; --accent:#9A5C61; --accent-soft:#F7E9E8;
+  --radius:14px; --shadow:0 14px 34px rgba(90,62,38,.10); --hdr:92px;
+  --rx-serif:"Cormorant Garamond","Noto Serif KR",Georgia,serif;
+  --rx-krserif:"Noto Serif KR","Cormorant Garamond",Georgia,serif;
+  --rx-sans:"Noto Sans KR",-apple-system,BlinkMacSystemFont,sans-serif;
+}
+html.rx-creme body{
+  background:var(--bg); color:var(--ink); font-family:var(--rx-sans);
+  font-weight:300; letter-spacing:0;
+}
+
+/* ---------------- 상단 공지 띠 (이슈 라인) ---------------- */
+html.rx-creme .topnote{
+  background:#342624; color:#F8EDEC; height:32px; font-size:9.5px;
+  letter-spacing:.22em; text-transform:uppercase;
+}
+html.rx-creme .topnote .tn-dot{background:#E0B0B2; width:5px; height:5px}
+html.rx-creme .topnote .tn-t{
+  font-family:var(--rx-krserif); letter-spacing:.14em; font-size:10.5px; text-transform:none;
+}
+html.rx-creme .topnote .tn-a{
+  background:#E9C9C8; color:#342624; border-radius:999px; letter-spacing:.1em; font-weight:600;
+}
+
+/* ---------------- 마스트헤드 (헤더) ---------------- */
+html.rx-creme .hdr{
+  height:var(--hdr); padding:0 22px; background:rgba(251,246,238,.95);
+  border-bottom:3px double #342624;
+  display:grid; grid-template-columns:1fr auto 1fr; align-items:center;
+  backdrop-filter:blur(14px) saturate(140%); -webkit-backdrop-filter:blur(14px) saturate(140%);
+}
+html.rx-creme .hdr #menuBtn{grid-column:1; justify-self:start; color:#342624}
+html.rx-creme .hdr .logo{
+  grid-column:2; justify-self:center; margin:0; display:flex; flex-direction:column;
+  align-items:center; gap:4px; line-height:1; padding:0;
+  font-family:var(--rx-serif); font-size:38px; font-weight:600; letter-spacing:.44em;
+  text-indent:.44em; color:#342624; text-transform:uppercase;
+}
+html.rx-creme .hdr .logo::before{
+  content:"VOL. XII — N° 1228 · SEOUL"; font-family:var(--rx-serif); font-weight:600;
+  font-size:8px; letter-spacing:.32em; text-indent:.32em; color:#9A5C61;
+}
+html.rx-creme .hdr .logo::after{
+  content:"Le Journal des Objets"; font-family:var(--rx-serif); font-style:italic;
+  font-weight:400; font-size:12px; letter-spacing:.1em; text-indent:0;
+  color:#8A6062; text-transform:none;
+}
+html.rx-creme .hdr-right{grid-column:3; justify-self:end}
+html.rx-creme .hdr .ic{color:#342624; border-radius:50%}
+html.rx-creme .hdr .ic:active{background:#F3E4E4}
+html.rx-creme .badge{background:var(--accent); color:#FFFFFF}
+
+/* ---------------- 카테고리 가로 텍스트 내비 ---------------- */
+html.rx-creme .catmenu{
+  background:transparent; border-bottom:1px solid #D9C2C1; justify-content:center;
+  gap:0; padding:15px 16px 13px; margin-top:6px;
+}
+html.rx-creme .catmenu a{
+  position:relative; font-family:var(--rx-serif); font-size:14px; font-weight:600;
+  letter-spacing:.22em; text-indent:.22em; color:#8B7372; padding:2px 22px; border-bottom:0; text-transform:uppercase;
+}
+html.rx-creme .catmenu a + a::before{
+  content:"·"; position:absolute; left:0; top:50%; transform:translate(-50%,-54%);
+  color:#D3B8B7; font-weight:400; text-indent:0;
+}
+html.rx-creme .catmenu a.on{color:#342624}
+html.rx-creme .catmenu a.on::after{
+  content:""; position:absolute; left:50%; height:1px; bottom:-4px; width:34px;
+  transform:translateX(-50%); background:#9A5C61;
+}
+
+/* ---------------- 히어로: 비대칭 2단 에디토리얼 ---------------- */
+html.rx-creme .hero{background:transparent; padding:30px 0 0}
+html.rx-creme .hero::after{display:none}
+html.rx-creme .hero-inner{
+  display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1fr);
+  gap:24px 68px; align-items:center; max-width:1320px; margin:0 auto;
+  padding:8px 48px 10px; height:auto; min-height:0; overflow:visible; background:transparent;
+}
+html.rx-creme .hero-media{
+  grid-column:1; grid-row:1; order:1; position:relative; inset:auto;
+  width:100%; height:auto; aspect-ratio:4/5; max-height:640px;
+  border-radius:28px; overflow:hidden;
+  background:#F1E2E1; box-shadow:0 30px 64px rgba(90,62,38,.22);
+}
+html.rx-creme .hero-media::before{
+  content:"— ARCHIVE —"; position:absolute; top:20px; left:0; right:0; z-index:2;
+  text-align:center; font-family:var(--rx-serif); font-size:9px; font-weight:600;
+  letter-spacing:.5em; text-indent:.5em; color:#FFFFFF; text-shadow:0 1px 6px rgba(42,33,26,.45);
+}
+html.rx-creme .hero-media::after{
+  content:"N° 1228 — La Sélection de la Semaine"; position:absolute; left:0; right:0; bottom:20px;
+  z-index:2; text-align:center; font-family:var(--rx-serif); font-style:italic;
+  font-size:14px; letter-spacing:.12em; color:#FFFFFF; text-shadow:0 1px 10px rgba(42,33,26,.6);
+}
+html.rx-creme .hero-img{object-position:50% 38%; transform:scale(1.01)}
+html.rx-creme .hero-veil{
+  display:block; background:linear-gradient(180deg,
+    rgba(42,33,26,.18) 0%, rgba(42,33,26,0) 18%,
+    rgba(42,33,26,0) 58%, rgba(42,33,26,.46) 100%);
+}
+html.rx-creme .hero-copy{
+  grid-column:2; grid-row:1; order:2; position:relative; left:auto; top:auto;
+  transform:none; width:auto; max-width:none; padding:0 0 0 4px; text-align:left;
+  color:var(--ink);
+}
+html.rx-creme .hero-copy .k{
+  display:inline-flex; align-items:center; gap:14px; padding:0;
+  font-family:var(--rx-serif); font-size:11px; font-weight:600; letter-spacing:.46em;
+  text-transform:uppercase; color:#9A5C61;
+}
+html.rx-creme .hero-copy .k::before{content:""; width:40px; height:1px; background:#9A5C61}
+html.rx-creme .hero-copy h1{
+  font-family:var(--rx-serif); font-size:clamp(48px,5vw,78px); font-weight:500;
+  letter-spacing:.005em; line-height:.98; margin:20px 0 0; color:#342624;
+  text-wrap:balance;
+}
+html.rx-creme .hero-copy h1::after{
+  content:"❦"; display:block; width:auto; height:auto; margin:18px 0 0;
+  font-size:15px; line-height:1; color:#9A5C61; letter-spacing:0; font-weight:400;
+  border:0; transform:none; position:static; background:none;
+}
+html.rx-creme .hero-copy p{
+  font-family:var(--rx-krserif); font-size:13px; font-weight:400; line-height:2.05;
+  letter-spacing:.01em; color:#6E5A58; max-width:430px; margin:0 0 28px;
+  padding-top:20px; border-top:1px solid #D9C2C1;
+}
+html.rx-creme .hero-btns{justify-content:flex-start; gap:12px}
+html.rx-creme .hero-cta{
+  border:0; background:#9A5C61; color:#FFFFFF; border-radius:999px;
+  padding:17px 36px; padding-left:calc(36px + .18em); font-family:var(--rx-sans);
+  font-size:10.5px; font-weight:500; letter-spacing:.18em; text-transform:uppercase;
+  box-shadow:0 14px 28px rgba(180,121,90,.34);
+}
+html.rx-creme .hero-cta svg{stroke:#FFFFFF; width:14px; height:14px}
+html.rx-creme .hero-kakao{
+  background:transparent; border:1px solid #342624; color:#342624; border-radius:999px;
+  padding:16px 28px; font-size:10.5px; font-weight:500; letter-spacing:.16em;
+  text-transform:uppercase;
+}
+html.rx-creme .hero-kakao svg{color:#342624; width:14px; height:14px}
+
+/* ---------------- 공지 (에디터 노트) ---------------- */
+html.rx-creme .notice{
+  background:var(--paper); border:1px solid var(--line); border-left:3px solid #9A5C61;
+  border-radius:0 16px 16px 0; margin:20px 16px 0; padding:15px 18px;
+}
+html.rx-creme .notice .ni{background:#F7E9E8; border:0; border-radius:50%; color:#8C5559}
+html.rx-creme .notice .nt{font-family:var(--rx-krserif); font-weight:500; font-size:12px; letter-spacing:.02em; color:#342624}
+html.rx-creme .notice .nd{color:#8B7372; font-size:10px}
+html.rx-creme .notice .na{background:#9A5C61; color:#FFFFFF; border-radius:999px; font-size:8.5px; letter-spacing:.14em; padding:9px 14px}
+
+/* ---------------- 검색 ---------------- */
+html.rx-creme .isearch{padding:22px 16px 2px}
+html.rx-creme .is-form{border:0; border-bottom:1.5px solid #D2B4B4; background:transparent; height:50px}
+html.rx-creme .is-form .is-ic{color:#8C5559}
+html.rx-creme .is-form input{font-family:var(--rx-krserif); font-size:13px; font-weight:400; color:#342624}
+html.rx-creme .is-form input::placeholder{font-family:var(--rx-krserif); font-size:12px; color:#B29C9C}
+html.rx-creme .is-btn{
+  background:#9A5C61; color:#FFFFFF; border-radius:999px; font-size:9px; font-weight:500;
+  letter-spacing:.18em; height:36px; padding:0 22px; margin:6px 0 6px 8px;
+}
+html.rx-creme .is-btn:hover{background:#854A50}
+html.rx-creme .is-keys .lbl{
+  font-family:var(--rx-serif); font-style:italic; font-weight:500; font-size:11.5px;
+  letter-spacing:.08em; text-transform:none; color:#9A5C61;
+}
+html.rx-creme .is-keys button{font-size:11px; color:#7A6A68}
+html.rx-creme .is-keys button:hover{color:#342624; border-bottom-color:#9A5C61}
+
+/* ---------------- TODAY'S ARRIVALS ---------------- */
+html.rx-creme .today{padding:34px 16px 8px}
+html.rx-creme .today-head{
+  border-top:3px double #342624; border-bottom:1px solid #D9C2C1;
+  padding:16px 0 14px; align-items:baseline;
+}
+html.rx-creme .today-head .today-tabs{gap:12px}
+html.rx-creme .today-head .today-tabs::before{
+  content:"I"; font-family:var(--rx-serif); font-size:15px; font-style:italic;
+  color:#9A5C61; letter-spacing:.1em; margin-right:6px;
+}
+html.rx-creme .today-head .ttab{
+  font-family:var(--rx-serif); font-size:22px; font-weight:600; letter-spacing:.16em;
+  color:#B8A2A1; border-bottom:1px solid transparent; padding-bottom:4px;
+}
+html.rx-creme .today-head .ttab.on{color:#342624; border-bottom-color:#9A5C61}
+html.rx-creme .today-head .ttab-sep{display:none}
+html.rx-creme .today-head .more{font-family:var(--rx-serif); font-style:italic; font-size:12px; letter-spacing:.06em; color:#A08C8B; text-transform:none}
+html.rx-creme .today-grid{grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px 14px; padding:24px 0 0}
+html.rx-creme .today-brands .chip, html.rx-creme .today-grid + .today-more + div .chip{font-size:10px}
+html.rx-creme .today-more a{font-family:var(--rx-serif); font-size:12px; font-style:italic; letter-spacing:.12em; text-transform:none; color:#6E5A58; border-bottom:1px solid #9A5C61}
+
+/* ---------------- 카드 (부드러운 라운드) ---------------- */
+html.rx-creme .grid .card, html.rx-creme .today-grid .card{
+  background:var(--paper); border-radius:18px; padding:8px 8px 16px;
+  box-shadow:0 12px 30px rgba(90,62,38,.08); border:0;
+  transition:transform .18s ease, box-shadow .18s ease;
+}
+html.rx-creme .grid .card:hover{transform:translateY(-3px); box-shadow:0 20px 40px rgba(90,62,38,.14)}
+html.rx-creme .card .thumb, html.rx-creme .today-grid .card .thumb{
+  border-radius:13px; background:#F1E2E1; overflow:hidden;
+}
+html.rx-creme .card .thumb img{border-radius:13px}
+html.rx-creme .card .brand-badge{
+  background:rgba(255,252,247,.94); color:#8C5559; border-radius:999px;
+  left:10px; bottom:10px; padding:5px 11px; font-size:7.5px; letter-spacing:.18em;
+  border:0;
+}
+html.rx-creme .card .new-badge{
+  background:#9A5C61; color:#FFFFFF; border-radius:999px; border:0;
+  top:10px; left:10px; padding:5px 9px; font-size:7px; letter-spacing:.16em;
+}
+html.rx-creme .card .thumb-count{
+  background:rgba(42,33,26,.5); border-radius:999px; right:10px; bottom:10px; padding:4px 9px;
+}
+html.rx-creme .card .rank-badge{background:#9A5C61; color:#FFFFFF; border-radius:999px; top:10px; left:10px}
+html.rx-creme .card .heart::before{background:rgba(255,252,247,.92)}
+html.rx-creme .card .p-name{
+  font-family:var(--rx-krserif); font-weight:400; font-size:13px; color:#342624;
+  margin:13px 5px 6px; line-height:1.6; letter-spacing:0;
+}
+html.rx-creme .card .p-meta{font-size:9px; color:#A08C8B; letter-spacing:.14em; margin:0 5px}
+html.rx-creme .card .p-meta .p-no{color:#B39E9D}
+html.rx-creme .card .p-meta .dot{background:#D3B8B7}
+
+/* ---------------- 카탈로그 ---------------- */
+html.rx-creme .catalog{margin-top:56px}
+html.rx-creme .cat-head{border-top:3px double #342624; border-bottom:1px solid #D9C2C1; padding:18px 0 0; background:transparent}
+html.rx-creme .cat-title{padding:0 16px 14px}
+html.rx-creme .cat-title h2{
+  font-family:var(--rx-serif); font-size:30px; font-weight:600; letter-spacing:.2em;
+  color:#342624; text-transform:uppercase;
+}
+html.rx-creme .cat-title h2::before{
+  content:"II — "; font-style:italic; font-weight:500; color:#9A5C61; letter-spacing:.06em;
+}
+html.rx-creme .cat-title .c{font-family:var(--rx-serif); font-style:italic; font-size:12px; letter-spacing:.08em; color:#A08C8B; text-transform:none}
+html.rx-creme .tabs{gap:26px; padding:0 16px}
+html.rx-creme .tab{
+  font-family:var(--rx-serif); font-size:14.5px; font-weight:500; letter-spacing:.14em;
+  color:#A08C8B; min-height:46px; border-bottom:1px solid transparent;
+}
+html.rx-creme .tab.active{color:#342624; border-bottom-color:#9A5C61; font-weight:600}
+html.rx-creme .brands{gap:8px; padding:0 16px 14px}
+html.rx-creme .chip{
+  border-radius:999px; border:1px solid #DCC3C3; background:var(--paper);
+  color:#7A6A68; font-size:10px; letter-spacing:.04em; padding:0 15px;
+}
+html.rx-creme .chip .n{color:#BBA6A5}
+html.rx-creme .chip.active{background:#9A5C61; border-color:#9A5C61; color:#FFFFFF; font-weight:500}
+html.rx-creme .chip.active .n{color:#F7E9E8}
+html.rx-creme .chip.week-chip, html.rx-creme .chip.season-chip{background:#F7E9E8; border-color:#E8D7D6; color:#6E5A58}
+html.rx-creme .chip.week-chip.active, html.rx-creme .chip.season-chip.active{background:#342624; border-color:#342624; color:#FFF9F6}
+html.rx-creme .grid{grid-template-columns:repeat(2,minmax(0,1fr)); gap:26px 14px; padding:24px 14px 34px}
+html.rx-creme .result-line{padding:18px 16px 0; color:#A08C8B; font-size:9.5px; letter-spacing:.14em}
+html.rx-creme .result-line b{color:#4B3836}
+html.rx-creme .sortb{color:#B39E9D}
+html.rx-creme .sortb.on{color:#342624; border-bottom-color:#9A5C61}
+html.rx-creme .rl-copy{border-radius:999px; border-color:#DCC3C3; color:#8A7663; background:transparent}
+html.rx-creme .search-note{background:#F7E9E8; border:0; border-radius:12px; color:#6E5A58; margin:10px 16px 0}
+html.rx-creme .more-btn{border-radius:999px; border-color:#DCC3C3; background:transparent}
+
+/* ---------------- 푸터 (따뜻한 에디토리얼) ---------------- */
+html.rx-creme footer{
+  background:#F7E9E8; border-top:1px solid #D9C2C1; color:#6E5A58;
+  margin-top:64px; padding:54px 20px 40px;
+}
+html.rx-creme footer .wrap{max-width:1240px; margin:0 auto}
+html.rx-creme footer .fmark{
+  font-family:var(--rx-serif); font-size:48px; font-weight:600; letter-spacing:.34em;
+  text-indent:.34em; padding:0; color:#342624; text-align:center; line-height:1;
+}
+html.rx-creme footer .fsub{
+  font-family:var(--rx-serif); font-style:italic; font-size:14px; letter-spacing:.18em;
+  color:#9A5C61; text-align:center; margin:12px 0 34px; text-transform:none;
+}
+html.rx-creme footer .cols{
+  grid-template-columns:1.4fr 1fr 1fr 1fr; gap:36px;
+  padding-top:34px; border-top:1px solid #D9C2C1;
+}
+html.rx-creme footer h4{font-family:var(--rx-serif); font-size:12px; letter-spacing:.28em; color:#342624}
+html.rx-creme footer p{color:#7A6A68}
+html.rx-creme footer .f-kakao{border-radius:999px; background:#342624; color:#FFF9F6; font-weight:500; letter-spacing:.1em; box-shadow:none}
+html.rx-creme footer .f-kakao svg{color:#E9C9C8}
+html.rx-creme footer .copy{border-top:1px solid #D9C2C1; color:#A08C8B; text-align:center}
+html.rx-creme footer .copy a.f-browse{color:#6E5A58; border-bottom-color:#D2B4B4}
+
+/* ---------------- 플로팅 · 모바일 바 · 서랍 · 검색창 · 상세 ---------------- */
+html.rx-creme .fab{background:#9A5C61; color:#FFFFFF; box-shadow:0 14px 30px rgba(180,121,90,.4); letter-spacing:.08em}
+html.rx-creme .fab svg{color:#FFFFFF}
+html.rx-creme .toTop{background:var(--paper); border-color:var(--line); color:#4B3836}
+html.rx-creme .drawer{background:var(--paper)}
+html.rx-creme .drawer-head .t{font-family:var(--rx-serif); letter-spacing:.4em}
+html.rx-creme .drawer button.dl-acc{font-family:var(--rx-krserif)}
+html.rx-creme .drawer a.dl{color:#4B3836}
+html.rx-creme .sp{background:var(--paper)}
+html.rx-creme .sp input{border-bottom-color:#9A5C61; font-family:var(--rx-krserif)}
+html.rx-creme .sp-sug button.sg{border-radius:999px; background:#F7E9E8; border-color:#E8D7D6; color:#4B3836}
+html.rx-creme .kg-box, html.rx-creme .qr-card{border-radius:18px}
+html.rx-creme .detail{background:var(--bg)}
+html.rx-creme .d-hdr{background:rgba(251,246,238,.95); border-bottom:1px solid var(--line)}
+html.rx-creme .d-hdr .logo{font-family:var(--rx-serif)}
+html.rx-creme .gal, html.rx-creme .gal-track figure{background:#F3E6E5}
+html.rx-creme .d-name{font-family:var(--rx-krserif); color:#342624}
+html.rx-creme .d-brand{color:var(--accent); letter-spacing:.28em}
+html.rx-creme .d-note{background:#F7E9E8; border-radius:14px; color:#6E5A58}
+html.rx-creme .d-guide{border-radius:14px; background:var(--paper)}
+html.rx-creme .d-cta{background:rgba(251,246,238,.97); border-top-color:var(--line)}
+html.rx-creme .btn-kakao{border-radius:999px}
+html.rx-creme .rel-card .ph, html.rx-creme .rec-card .ph{border-radius:12px; overflow:hidden; background:#F1E2E1}
+html.rx-creme .wishbar{background:var(--bg); border-bottom-color:var(--line)}
+html.rx-creme .ref, html.rx-creme .recent{border-bottom-color:var(--line-soft)}
+html.rx-creme .toast{background:rgba(42,33,26,.94); border-radius:999px}
+
+/* ---------------- 반응형: 모바일 ---------------- */
+@media(max-width:899px){
+  html.rx-creme{--hdr:74px}
+  html.rx-creme .topnote{height:30px; font-size:9px; letter-spacing:.14em; padding:0 10px}
+  html.rx-creme .hdr{padding:0 8px}
+  html.rx-creme .hdr .logo{font-size:27px; letter-spacing:.4em; text-indent:.4em; gap:2px}
+  html.rx-creme .hdr .logo::before{display:none}
+  html.rx-creme .hdr .logo::after{font-size:10px; letter-spacing:.06em}
+  html.rx-creme .catmenu{padding:11px 8px 9px; gap:0; margin-top:4px}
+  html.rx-creme .catmenu a{font-size:11.5px; letter-spacing:.14em; text-indent:.14em; padding:2px 12px}
+  html.rx-creme .season.two .chip.week-chip, html.rx-creme .season.two .chip.season-chip{grid-column:auto; font-size:9px; padding:0 4px}
+  html.rx-creme .season .chip.season-chip{border-radius:10px}
+
+  html.rx-creme .hero{padding:10px 0 0}
+  html.rx-creme .hero-inner{
+    display:flex; flex-direction:column; gap:0; padding:0; max-width:none;
+  }
+  html.rx-creme .hero-media{
+    order:1; width:calc(100% - 40px); align-self:center; aspect-ratio:4/3.6;
+    max-height:none; border-radius:22px;
+    box-shadow:0 18px 40px rgba(90,62,38,.18);
+  }
+  html.rx-creme .hero-media::before{top:14px; font-size:8px}
+  html.rx-creme .hero-media::after{font-size:11px; bottom:12px}
+  html.rx-creme .hero-copy{order:2; padding:20px 22px 2px; text-align:center}
+  html.rx-creme .hero-copy .k{justify-content:center; font-size:9.5px; letter-spacing:.36em}
+  html.rx-creme .hero-copy .k::before{width:24px}
+  html.rx-creme .hero-copy h1{font-size:35px; line-height:1.02; margin:12px 0 0}
+  html.rx-creme .hero-copy h1::after{margin:12px 0 0; font-size:13px}
+  html.rx-creme .hero-copy p{font-size:12px; line-height:1.95; margin:0 auto 20px; padding-top:14px; max-width:330px}
+  html.rx-creme .hero-btns{justify-content:center; gap:9px}
+  html.rx-creme .hero-cta{padding:14px 28px; padding-left:calc(28px + .18em); font-size:10px}
+  html.rx-creme .hero-kakao{padding:13px 22px; font-size:10px}
+
+  html.rx-creme .notice{margin:18px 14px 0; padding:13px 14px}
+  html.rx-creme .isearch{padding:18px 16px 2px}
+  html.rx-creme .today{padding:26px 14px 8px}
+  html.rx-creme .today-head{padding:13px 0 11px}
+  html.rx-creme .today-head .ttab{font-size:15px; letter-spacing:.1em}
+  html.rx-creme .today-head .today-tabs::before{font-size:12px; margin-right:2px}
+  html.rx-creme .today-grid{gap:18px 10px; padding:18px 0 0}
+  html.rx-creme .grid{gap:20px 10px; padding:18px 12px 30px}
+  html.rx-creme .card .thumb, html.rx-creme .today-grid .card .thumb{border-radius:11px}
+  html.rx-creme .grid .card, html.rx-creme .today-grid .card{border-radius:15px; padding:6px 6px 13px}
+  html.rx-creme .card .p-name{font-size:12px; margin:10px 4px 5px}
+  html.rx-creme .catalog{margin-top:40px}
+  html.rx-creme .cat-title h2{font-size:22px}
+  html.rx-creme .tabs{gap:18px; padding:0 14px}
+  html.rx-creme .tab{font-size:13px; letter-spacing:.08em}
+  html.rx-creme .brands{padding:0 14px 12px}
+  html.rx-creme footer{padding:40px 18px 30px}
+  html.rx-creme footer .fmark{font-size:34px}
+  html.rx-creme footer .fsub{font-size:12px; margin:10px 0 24px}
+  html.rx-creme footer .cols{grid-template-columns:1fr; gap:22px; padding-top:24px}
+  html.rx-creme .mbar{background:rgba(255,252,247,.98); border-top:1px solid #D9C2C1}
+  html.rx-creme .mbar .mb-k{background:#9A5C61; color:#FFFFFF; border-radius:999px; letter-spacing:.06em; margin-right:8px}
+}
+
+/* ---------------- 반응형: 태블릿 · PC ---------------- */
+@media(min-width:620px){
+  html.rx-creme .grid{grid-template-columns:repeat(3,minmax(0,1fr)); gap:30px 16px; padding:26px 20px 38px}
+  html.rx-creme .today-grid{grid-template-columns:repeat(3,minmax(0,1fr)); gap:26px 16px; padding:24px 0 0}
+}
+@media(min-width:900px){
+  html.rx-creme .notice{max-width:1240px; margin:22px auto 0; padding:16px 24px}
+  html.rx-creme .isearch{max-width:1240px; padding:24px 40px 2px}
+  html.rx-creme .today{padding:36px 40px 8px; max-width:1320px}
+  html.rx-creme .today-grid{grid-template-columns:repeat(4,minmax(0,1fr)); gap:30px 20px; padding:26px 0 0}
+  html.rx-creme .catalog{max-width:1320px; margin:60px auto 0}
+  html.rx-creme .cat-title, html.rx-creme .tabs, html.rx-creme .brands{padding-left:40px; padding-right:40px}
+  html.rx-creme .grid{grid-template-columns:repeat(3,minmax(0,1fr)); gap:40px 26px; padding:32px 40px 56px}
+  html.rx-creme .result-line{padding:20px 40px 0}
+  html.rx-creme .search-note{margin:14px 40px 0}
+  html.rx-creme .card .p-name{font-size:13.5px}
+  html.rx-creme footer{padding:60px 0 46px}
+  html.rx-creme footer .wrap{padding:0 40px}
+  html.rx-creme footer .cols{grid-template-columns:1.4fr 1fr 1fr 1fr; gap:40px}
+  html.rx-creme .hero::after{
+    display:block; content:"— ÉDITION N° 1228 · PARIS — SÉOUL · EST. 2026 —";
+    max-width:1320px; margin:4px auto 0; padding:0 48px; text-align:center;
+    font-family:var(--rx-serif); font-size:10px; font-style:italic; letter-spacing:.3em;
+    color:#B79E9E;
+  }
+}
+
+</style>
 </head>
 <body>
 
