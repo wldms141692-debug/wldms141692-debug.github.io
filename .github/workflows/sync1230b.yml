@@ -1,0 +1,388 @@
+name: sync1230b
+# 12-30 30회차 수리·AS 동기화 — 1079/1085/1044/21_6882/6_210 표지 · 1085_11 실사 8장 · 1089_41 아우터 · 28_193/28_206 목걸이 · 21_4068 치수 · sub 13건 · ambiguous 3,937
+on:
+  push:
+    paths:
+      - '.github/workflows/sync1230b.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync1230b
+  cancel-in-progress: false
+
+env:
+  SITE: creme
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 20
+
+      - name: 준비 — 기준 HEAD 확인 + 페이로드 내려받기
+        run: |
+          set -euo pipefail
+          ok=no
+          for i in $(seq 0 19); do
+            if [ "$i" = 0 ]; then c=HEAD; else c="HEAD~$i"; fi
+            if [ "$(git rev-parse "$c" 2>/dev/null || true)" = "4331b32166de350084c8cbc180685cb902ed6005" ]; then ok=yes; break; fi
+          done
+          if [ "$ok" != yes ]; then echo "base HEAD mismatch"; git log --oneline -8; exit 1; fi
+          echo "base=4331b32166de350084c8cbc180685cb902ed6005 ok"
+          git config --global user.name "vivid-bot"
+          git config --global user.email "vivid-bot@users.noreply.github.com"
+          git remote add v1 https://github.com/6vividmk-ui/6vividmk-ui.github.io.git
+          git fetch --no-tags --depth 1 v1 refs/heads/sync1230bp:refs/remotes/v1/pay
+          mkdir -p /tmp/pay
+          git show refs/remotes/v1/pay:data.tar.gz > /tmp/pay/data.tar.gz
+          test "$(sha256sum /tmp/pay/data.tar.gz | cut -d' ' -f1)" = "ccdfbe405e04be1fb823a76792795c5247f98b3aa2e277eab9be42a0f66f8c93"
+          tar -xzf /tmp/pay/data.tar.gz -C /tmp/pay
+          python3 - <<'PY'
+          import json, os
+          sm = json.load(open('/tmp/pay/_shared_manifest.json', encoding='utf-8'))
+          assert len(sm['data_files']) == 80, len(sm['data_files'])
+          assert sm['deletes'] == [] and len(sm['changed_ids']) == 37 and sm['new_ids'] == [] and sm['total'] == 36580
+          for rel in sm['data_files']:
+              assert os.path.isfile('/tmp/pay/' + rel), rel
+          for f in ('ko_body.json', 'ko_body_317.json', 'tools/render_stubs_action.py', 'rule52.py', 'sc/sync604.py', 'sc/fix_dbbc.py', 'sc/kw418.py', 'sc/content.py', 'tpl/creme_1080_1.html'):
+              assert os.path.isfile('/tmp/pay/' + f), f
+          print('payload ok', len(sm['data_files']), 'changed_ids', len(sm['changed_ids']), 'total', sm['total'])
+          PY
+
+      - name: 데이터 반영 + /p/ 재렌더 (변경 37장만 덮어씀 · 36,580 유지 · pdesc 1,018 유지)
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, shutil
+          sm = json.load(open('/tmp/pay/_shared_manifest.json', encoding='utf-8'))
+          for rel in sm['data_files']:
+              os.makedirs(os.path.dirname(rel) or '.', exist_ok=True)
+              shutil.copyfile('/tmp/pay/' + rel, rel)
+          print('copied data', len(sm['data_files']))
+          PY
+          python3 /tmp/pay/tools/render_stubs_action.py --site creme --root . --sc /tmp/pay/sc --tpl /tmp/pay/tpl/creme_1080_1.html --ko /tmp/pay/ko_body.json --ko2 /tmp/pay/ko_body_317.json --rule /tmp/pay --out /tmp/render_result.json
+
+      - name: 고정규칙 52번 적용 — creme (index.html · /p/ · /browse/)
+        run: |
+          set -euo pipefail
+          python3 /tmp/pay/rule52.py --site creme --root .
+          echo "rule52 done"
+
+      - name: 가드 검증 (경로·data sha·meta·표본·pdesc 1018·규칙52·집계 해시·리디자인/버킨25 보존)
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+           import json, os, subprocess, hashlib, re, sys, glob, html
+           sys.path.insert(0, '/tmp/pay')
+           import rule52
+
+           def sha256f(p):
+               h = hashlib.sha256()
+               with open(p, 'rb') as f:
+                   for b in iter(lambda: f.read(1 << 20), b''):
+                       h.update(b)
+               return h.hexdigest()
+
+           def blobsha1(b):
+               return hashlib.sha1(b'blob %d\0' % len(b) + b).hexdigest()
+
+           sm = json.load(open('/tmp/pay/_shared_manifest.json', encoding='utf-8'))
+           rr = json.load(open('/tmp/render_result.json', encoding='utf-8'))
+           ko2 = json.load(open('/tmp/pay/ko_body_317.json', encoding='utf-8'))
+           EXP_CHANGED = ['1010_1', '1010_2', '1010_3', '1042_1', '1044_10', '1044_13', '1044_14', '1044_15', '1079_126', '1079_127', '1079_128', '1079_130', '1079_131', '1079_133', '1079_134', '1079_135', '1085_1', '1085_10', '1085_11', '1085_12', '1085_13', '1085_14', '21_6877', '21_6879', '21_6880', '21_6882', '21_6886', '21_6887', '21_6889', '28_147', '28_148', '28_164', '28_179', '28_193', '28_204', '28_206', '28_518']
+           P_AGG_ALL = {'creme': '9b7d5c340922f19a4a24cf73d2267ade4b2970360e8fab20cdd49f44e617c4c2', 'museum': '60c6187ab5c771659a97c6373d2db26623401a8948ed3ce6870474187f2c0ee6', 'sable': 'deec00d76f9de9d48a49193ba83709c46c559e48bbb1789d8630e064072d56dc', 'aura': '0c324aea0eaf425dd3f7c41530ff8cec8606d358bfa4537079ef63ca3b90528e'}
+           B_AGG_ALL = {'creme': 'd08907e3d9c86612d84b875b432a28f31ae5abf1c5130effa6132dc905d8479f', 'museum': '3d13a07794a7dcbdf2e8bb93a29f175631b58ea517abb9dbdd1bc0ab4832c7b1', 'sable': 'f24b7f70f9cfbca4be0a84f651d7abf97f68ac10a0d604f7c56b906647268fe8', 'aura': 'bd12c72e0f004734ceeb6da04f9db1e0b30373c70e1838c9293f83535fdacd42'}
+           IDX_SHA = {'creme': '01c48eb07379f1affc1e29ad09bae70a4195baab4b5b33bb60f73c590e6be73a', 'museum': '0b4b8649d957b562035956082ce1e5b1649144fa92ad7510718ce16f95fc98f6', 'sable': 'ca79c29219eb0704e51640388b34b9ae728a35834e7ac9fcbc3a2bb0ff87c68c', 'aura': 'dfab6fb7f99215048683cd611752c6a84a56973a8c5a19a0e17fbf23bf3fd474'}
+           SITE = 'creme'
+           T = 36580
+           CV153 = 'https://xcimg.szwego.com/imgHD/b067cc7c/20261223/cmp_i1798039932363_9627_0_3.jpg'
+           CV128 = 'https://xcimg.szwego.com/img/15bb4da3/20260813/i1786609505080_2172_0_2.jpg'
+           CV131 = 'https://xcimg.szwego.com/img/15bb4da3/20260813/i1786608882133_3850_0_2.jpg'
+           CV44 = 'https://xcimg.szwego.com/imgHD/b9a8978f/20261213/cmp_i1797160049506_4083_0_1.jpg'
+           CV11 = 'https://xcimg.szwego.com/img/d53837a9/20231009/i1696863345_1367_0.jpg'
+           CV6882 = 'https://xcimg.szwego.com/img/f3c7fd90/20251013/i1760333913444_8083_0_0.jpg'
+           CV6210 = 'https://xcimg.szwego.com/img/439eb599/20261109/i1794216202877_1812_0_0.jpg'
+           assert len(ko2) == 317
+           assert rr['total'] == T and rr['new'] == 0 and rr['changed'] == 37 and rr['same'] == 36543, rr
+           assert rr['gone'] == [] and rr['deleted'] == [] and rr['dirs'] == T
+           assert rr['body'] == 597 and rr['pdesc1087'] == 104 and rr['pdesc1088'] == 89 and rr['pdesc1089'] == 228 and rr['pdesc2'] == 317
+           assert sorted(rr['changed_ids']) == EXP_CHANGED, ('changed_ids', sorted(rr['changed_ids']))
+
+           # ---- git status: 정확히 data 80 + p 37 = 117
+           out = subprocess.run(['git', 'status', '--porcelain', '-uall'], capture_output=True, text=True).stdout
+           chg = set(); dele = set()
+           for ln in out.splitlines():
+               if not ln.strip():
+                   continue
+               st = ln[:2]; p = ln[3:].split(' -> ')[-1].strip('"')
+               if 'D' in st: dele.add(p)
+               else: chg.add(p)
+           data_files = set(sm['data_files'])
+           p_exp = {'p/%s/index.html' % i for i in EXP_CHANGED}
+           allowed = data_files | p_exp
+           assert not dele, ('unexpected deleted', sorted(dele)[:10])
+           assert chg == allowed, ('changed extra', sorted(chg - allowed)[:10], 'missing', sorted(allowed - chg)[:10])
+           assert len(data_files) == 80 and len(p_exp) == 37 and len(chg) == 117, (len(data_files), len(p_exp), len(chg))
+           print('changed paths ok: data', len(data_files), 'p', len(p_exp), 'total', len(chg))
+
+           # ---- data sha256 80
+           for rel, h in sm['data_sha256'].items():
+               assert sha256f(rel) == h, ('data sha', rel)
+           print('data sha256 ok', len(sm['data_sha256']))
+
+           # ---- meta
+           m = json.load(open('data/meta.json', encoding='utf-8'))
+           assert m['total'] == T and m['updated'] == '2026-12-30T02:53:45.910Z' and m['latest'] == 1798549329, (m['total'], m['updated'])
+           assert m['light'] == {'v': 2, 'tag': '2026-12-30T02:53:45.910Z', 'bucket': 64, 'sub': {'bag': {'shoulder': {'n': 49, 'count': 14554}, 'clutch': {'n': 1, 'count': 276}, 'backpack': {'n': 1, 'count': 234}}, 'clothes': {'outer': {'n': 9, 'count': 2552}, 'onepiece': {'n': 1, 'count': 273}, 'top': {'n': 7, 'count': 2056}, 'bottom': {'n': 3, 'count': 776}}, 'shoes': {'sneakers': {'n': 6, 'count': 1700}, 'loafer': {'n': 16, 'count': 4532}, 'boots': {'n': 5, 'count': 1451}, 'sandal': {'n': 7, 'count': 1802}}}}, 'light'
+           assert 'stale' not in m['light']
+           assert m['feed'] == {'all': 122, 'chunk': 300}, m['feed']
+           assert m['fewphoto']['count'] == 3 and m['sizediff'] == {'count': 0, 'ids': [], 'items': []}, (m['fewphoto'], m['sizediff'])
+           g = {x['key']: x['count'] for x in m['groups']}
+           assert g == {'bag': 15064, 'clothes': 5657, 'shoes': 9485, 'wallet': 2260, 'watch': 445, 'jewelry': 1375, 'hat': 1653, 'belt': 641}, g
+           bc = {x['slug']: x['count'] for x in m['categories']}
+           assert len(m['categories']) == 141 and bc == {'chanel': 5622, 'hermes': 1991, 'lv': 1275, 'ysl': 1056, 'prada': 1046, 'miu-miu': 673, 'celine': 715, 'the-row': 526, 'bv': 667, 'dior': 444, 'goyard': 220, 'balenciaga': 267, 'loewe': 331, 'bvlgari': 0, 'gucci': 80, 'fendi': 48, 'alaia': 50, 'lemaire': 34, 'maison-margiela': 19, 'c-chanel': 1337, 'c-miu-miu': 996, 'c-dior': 963, 'c-prada': 605, 'c-moncler': 558, 'c-lv': 506, 'c-hermes': 221, 'c-celine': 145, 'c-loewe': 98, 'c-max-mara': 57, 'c-ysl': 59, 'c-gucci': 40, 'c-loro-piana': 35, 'c-valentino': 6, 'c-bv': 2, 'c-fendi': 4, 's-chanel': 2875, 's-miu-miu': 1293, 's-prada': 1066, 's-dior': 1133, 's-celine': 644, 's-ysl': 427, 's-lv': 458, 's-maison-margiela': 353, 's-hermes': 348, 's-alaia': 196, 's-loro-piana': 161, 's-bv': 91, 's-manolo-blahnik': 72, 's-balmain': 4, 's-gucci': 122, 's-roger-vivier': 66, 's-loewe': 58, 's-valentino': 44, 's-the-row': 53, 's-balenciaga': 21, 'wt-rolex': 123, 'wt-omega': 56, 'wt-patek-philippe': 50, 'wt-audemars-piguet': 33, 'wt-iwc': 27, 'wt-cartier': 27, 'wt-panerai': 15, 'wt-vacheron-constantin': 24, 'wt-richard-mille': 22, 'wt-roger-dubuis': 14, 'wt-breitling': 12, 'wt-jaeger-lecoultre': 8, 'wt-longines': 7, 'wt-tudor': 6, 'wt-chanel': 2, 'wt-bvlgari': 2, 'wt-hublot': 2, 'wt-chopard': 1, 'wt-piaget': 1, 'wt-jacob-co': 1, 'wt-glashutte': 4, 'wt-bell-ross': 1, 'wt-emporio-armani': 1, 'wt-zenith': 1, 'w-lv': 840, 'w-chanel': 758, 'w-dior': 196, 'w-bv': 156, 'w-goyard': 105, 'w-ysl': 34, 'w-celine': 45, 'w-miu-miu': 0, 'w-loewe': 0, 'w-prada': 99, 'w-hermes': 27, 'w-the-row': 0, 'w-balenciaga': 0, 'j-chanel': 762, 'j-dior': 224, 'j-lv': 209, 'j-celine': 91, 'j-miu-miu': 40, 'j-prada': 15, 'j-vca': 8, 'j-loewe': 1, 'j-bv': 0, 'j-hermes': 1, 'j-de-beers': 1, 'j-ysl': 0, 'h-chanel': 456, 'h-miu-miu': 254, 'h-gucci': 140, 'h-dior': 222, 'h-celine': 135, 'h-lv': 108, 'h-prada': 76, 'h-fendi': 55, 'h-loewe': 4, 'h-hermes': 101, 'b-chanel': 141, 'b-lv': 4, 'b-prada': 89, 'b-miu-miu': 90, 'b-ysl': 0, 'b-bv': 0, 'b-celine': 80, 'b-dior': 84, 'b-gucci': 0, 'b-maison-margiela': 0, 'wt-breguet': 5, 'jewelry': 0, 'scarf': 0, 'c-louis-vuitton': 0, 'w-maison-margiela': 0, 'b-balenciaga': 0, 'b-hermes': 61, 'b-loewe': 0, 'b-the-row': 0, 'j-cartier': 23, 'h-burberry': 2, 'w-gucci': 0, 'c-the-row': 10, 'c-burberry': 15, 'h-moncler': 100, 'b-chrome-hearts': 85, 'b-cartier': 7}
+           assert m['season'] == {'week': {'count': 2117, 'cut': 1797994425}, 'winter': {'count': 4092}, 'holiday': {'count': 24549}}, m['season']
+           print('meta ok')
+
+           # ---- data 표본 (s / l / n / c / t / m / ambiguous / nx)
+           scl = {str(r[5]): r for r in json.load(open('data/s-clothes.json', encoding='utf-8'))}
+           ssm = {str(r[5]): r for r in json.load(open('data/s-shoes.json', encoding='utf-8'))}
+           sjm = {str(r[5]): r for r in json.load(open('data/s-jewelry.json', encoding='utf-8'))}
+           assert scl['1089_41'][10] == '아우터', scl['1089_41']
+           assert scl['902_15'][10] == '하의' and scl['905_2'][10] == '하의'
+           SUB = {'99_10043': '샌들/슬리퍼', '40_294': '부츠', '35_79': '샌들/슬리퍼', '53_22': '샌들/슬리퍼', '37_44': '샌들/슬리퍼',
+                  '39_28': '구두/로퍼', '35_129': '샌들/슬리퍼', '38_170': '샌들/슬리퍼', '46_193': '샌들/슬리퍼',
+                  '39_1196': '샌들/슬리퍼', '40_541': '샌들/슬리퍼'}
+           for k, v in SUB.items():
+               assert ssm[k][10] == v, (k, ssm[k][10], v)
+           for pid in ('28_193', '28_206'):
+               assert sjm[pid][0] == '반클리프 아펠 목걸이' and sjm[pid][2] == '목걸이', sjm[pid]
+           for f in ('data/n/all-90.json', 'data/n/jewelry-1.json', 'data/c/j-vca-0.json'):
+               for r in json.load(open(f, encoding='utf-8')):
+                   if str(r['i']) in ('28_193', '28_206'):
+                       assert r['n'] == '반클리프 아펠 목걸이' and r['c'] == '목걸이', (f, r['i'], r['n'], r['c'])
+           for f in ('data/n/all-71.json', 'data/n/wallet-3.json', 'data/c/w-chanel-1.json'):
+               hit = [r for r in json.load(open(f, encoding='utf-8')) if str(r['i']) == '21_4068']
+               assert len(hit) == 1 and hit[0]['title'] == '18.5 × 6 × 11 cm', (f, hit)
+           for f in ('data/n/all-3.json', 'data/n/hat-0.json'):
+               hit = [r for r in json.load(open(f, encoding='utf-8')) if str(r['i']) == '1085_11']
+               assert len(hit) == 1 and len(hit[0]['m']) == 8 and 'i1725894828_2297_0' not in json.dumps(hit[0]['m']), f
+           cch = {str(r['i']): r for r in json.load(open('data/c/chanel-0.json', encoding='utf-8'))}
+           assert cch['1079_128']['cv'] == CV128 and cch['1079_131']['cv'] == CV131
+           c6 = [r for r in json.load(open('data/c/c-chanel-0.json', encoding='utf-8')) if str(r['i']) == '6_210']
+           assert len(c6) == 1 and c6[0]['cv'] == CV6210
+           nb = {str(r['i']): r for r in json.load(open('data/n/bag-0.json', encoding='utf-8'))}
+           assert nb['1079_128']['cv'] == CV128 and nb['1079_131']['cv'] == CV131
+           n8 = {str(r['i']): r for r in json.load(open('data/n/all-8.json', encoding='utf-8'))}
+           assert n8['1079_128']['cv'] == CV128 and n8['1079_131']['cv'] == CV131
+           for fn in ('all-3.json', 'hat-0.json'):
+               ln = {str(r['i']): r for r in json.load(open('data/l/n/' + fn, encoding='utf-8'))}
+               assert ln['1085_153']['cv'] == CV153 and ln['1085_153']['_n'] == 9
+               assert ln['1085_11']['cv'] == CV11 and ln['1085_11']['_n'] == 8 and ln['1085_11']['_v'] == 8
+           for fn in ('all-8.json', 'bag-0.json'):
+               ln = {str(r['i']): r for r in json.load(open('data/l/n/' + fn, encoding='utf-8'))}
+               assert ln['1079_128']['cv'] == CV128 and ln['1079_131']['cv'] == CV131
+           lc = {str(r['i']): r for r in json.load(open('data/l/c/chanel-0.json', encoding='utf-8'))}
+           assert lc['1079_128']['cv'] == CV128 and lc['1079_131']['cv'] == CV131
+           ls = {str(r['i']): r for r in json.load(open('data/l/s/bag-shoulder-1.json', encoding='utf-8'))}
+           assert ls['1079_128']['cv'] == CV128 and ls['1079_131']['cv'] == CV131
+           lo = [str(r['i']) for r in json.load(open('data/l/s/clothes-outer-0.json', encoding='utf-8'))]
+           lt = [str(r['i']) for r in json.load(open('data/l/s/clothes-top-0.json', encoding='utf-8'))]
+           assert '1089_41' in lo and '1089_41' not in lt
+           mc = json.load(open('data/m/chanel-0-2.json', encoding='utf-8'))
+           assert mc['1079_128']['cv'] == CV128 and mc['1079_131']['cv'] == CV131
+           mj = json.load(open('data/m/j-vca-0-0.json', encoding='utf-8'))
+           assert mj['28_193']['c'] == '목걸이' and mj['28_193']['n'] == '반클리프 아펠 목걸이'
+           tt = json.load(open('data/t/chanel-0.json', encoding='utf-8'))
+           assert tt['1079_128'] == CV128 and tt['1079_131'] == CV131 and tt['1044_10'] == CV44
+           assert json.load(open('data/t/c-chanel-0.json', encoding='utf-8'))['6_210'] == CV6210
+           assert json.load(open('data/t/h-dior-0.json', encoding='utf-8'))['1085_153'] == CV153
+           amb = json.load(open('data/ambiguous.json', encoding='utf-8'))
+           assert len(amb['items']) == 3937 and amb['updated'] == '2026-12-30T01:56:39.471Z'
+           assert not any(x['i'] in ('902_15', '905_2', '40_294', '35_79') for x in amb['items'])
+           nx = json.load(open('data/nx.json', encoding='utf-8'))
+           assert nx['updated'] == '2026-12-30T02:53:45.910Z'
+           assert len(glob.glob('data/l/s/*.json')) == 105 and os.path.isfile('data/l/s/shoes-sandal-6.json')
+           assert os.path.isfile('data/l/s/shoes-sandal-6.json')
+           nrows = sum(len(json.load(open(f, encoding='utf-8'))) for f in glob.glob('data/n/*.json'))
+           crows = sum(len(json.load(open(f, encoding='utf-8'))) for f in glob.glob('data/c/*.json'))
+           lrows = sum(len(json.load(open(f, encoding='utf-8'))) for f in glob.glob('data/l/n/all-*.json'))
+           mrows = sum(len(json.load(open(f, encoding='utf-8'))) for f in glob.glob('data/m/*.json'))
+           assert (nrows, crows, lrows, mrows) == (2 * T, T, T, T), (nrows, crows, lrows, mrows)
+           print('data samples ok')
+
+           # ---- pdesc 1018 + rule52 + /p/ aggregate
+           pdir = 'p'
+           pids = sorted(d for d in os.listdir(pdir) if os.path.isdir(os.path.join(pdir, d)))
+           assert len(pids) == T, len(pids)
+           plines = []
+           tot_pd = 0
+           pd = {'1086': 0, '1087': 0, '1088': 0, '1089': 0}
+           bad = None
+           for pid in pids:
+               b = open('p/%s/index.html' % pid, 'rb').read()
+               s = b.decode('utf-8')
+               plines.append('p/%s/index.html %s\n' % (pid, blobsha1(b)))
+               c = s.count('class="pdesc"')
+               if c:
+                   tot_pd += c
+                   pd[pid[:4]] += c
+                   if pid.startswith(('1088_', '1089_')):
+                       if html.escape(ko2[pid], quote=True) not in s:
+                           bad = (pid, 'pdesc text missing')
+                           break
+                       blk = re.search(r'<section class="pdesc".*?</section>', s, re.S)
+                       if not blk or re.search(r'[\u4e00-\u9fff]', blk.group(0)) or '정품급' in blk.group(0):
+                           bad = (pid, 'pdesc han/jeongpum')
+                           break
+               if bad is None:
+                   if SITE == 'creme':
+                       bb = rule52.scan_banned(s)
+                       if bb: bad = (pid, bb[:2])
+                   else:
+                       if '정품급' in s:
+                           bad = (pid, '정품급')
+                       else:
+                           md = rule52.RE_DESC.search(s)
+                           mk = rule52.RE_KW.search(s)
+                           body = s[s.find('<body'):]
+                           if not md or not mk:
+                               bad = (pid, 'no desc/kw')
+                           else:
+                               toks = {x.strip().replace(' ', '') for x in mk.group(2).split(',') if x.strip()}
+                               for k in rule52.KW16:
+                                   if k not in md.group(2) or k.replace(' ', '') not in toks or k not in body:
+                                       bad = (pid, 'miss ' + k); break
+               if bad:
+                   break
+           assert bad is None, bad
+           assert tot_pd == 1018 and pd == {'1086': 597, '1087': 104, '1088': 89, '1089': 228}, (tot_pd, pd)
+           pagg = hashlib.sha256(''.join(plines).encode()).hexdigest()
+           assert pagg == P_AGG_ALL[SITE], ('p_agg', pagg, P_AGG_ALL[SITE])
+           print('p ok: 36580 pages, pdesc 1018 (597/104/89/228), rule52 ok, p_agg', pagg[:16])
+
+           # ---- p 표본 (표지·이름·치수)
+           def pg(pid):
+               return open('p/%s/index.html' % pid, encoding='utf-8').read()
+           for pid, cv in (('1085_153', CV153), ('1079_128', CV128), ('1079_131', CV131), ('1044_10', CV44), ('21_6882', CV6882)):
+               s = pg(pid)
+               assert cv + '?imageView2/2/w/800/format/jpg/q/80' in s, (pid, 'og:image')
+               assert '<img src="' + cv + '?imageView2/2/w/800/format/jpg"' in s, (pid, 'img')
+           s = pg('1085_11')
+           assert CV11 + '?imageView2/2/w/800/format/jpg/q/80' in s and 'i1725894828_2297_0' not in s, '1085_11 cover'
+           assert {'creme': '실물 컷 8장', 'aura': '실물 컷 8장', 'museum': '실물 도판 8장', 'sable': '사진 8장'}[SITE] in s
+           s = pg('6_210')
+           assert CV6210 + '?imageView2/2/w/800/format/jpg/q/80' in s
+           for pid in ('28_193', '28_206'):
+               s = pg(pid)
+               assert '<h1>반클리프 아펠 목걸이</h1>' in s and '목걸이' in s.split('<title>')[1].split('</title>')[0]
+           assert '18.5 × 6 × 11 cm' in pg('21_4068')
+           print('p samples ok')
+
+           # ---- browse rule52 + aggregate
+           blines = []
+           for dp, _, names in os.walk('browse'):
+               if 'index.html' not in names:
+                   continue
+               f = os.path.join(dp, 'index.html')
+               b = open(f, 'rb').read()
+               blines.append('%s %s\n' % (f.replace(os.sep, '/'), blobsha1(b)))
+               s = b.decode('utf-8')
+               if SITE == 'creme':
+                   bb = rule52.scan_banned(s)
+                   assert not bb, (f, bb[:2])
+               else:
+                   assert '정품급' not in s, f
+                   md = rule52.RE_DESC.search(s); mk = rule52.RE_KW.search(s)
+                   assert md and mk, f
+                   toks = {x.strip().replace(' ', '') for x in mk.group(2).split(',') if x.strip()}
+                   body = s[s.find('<body'):]
+                   for k in rule52.KW16:
+                       assert k in md.group(2) and k.replace(' ', '') in toks and k in body, (f, 'miss ' + k)
+           blines.sort()
+           assert len(blines) == 1098, len(blines)
+           bagg = hashlib.sha256(''.join(blines).encode()).hexdigest()
+           assert bagg == B_AGG_ALL[SITE], ('browse_agg', bagg, B_AGG_ALL[SITE])
+           print('browse ok: 1098 pages, rule52 ok, browse_agg', bagg[:16])
+
+           # ---- index rule52 + 집계 + 리디자인 보존 + 사이트맵
+           idxb = open('index.html', 'rb').read()
+           idx = idxb.decode('utf-8')
+           assert hashlib.sha256(idxb).hexdigest() == IDX_SHA[SITE], 'index_sha'
+           assert 'id="rx-' in idx and 'The Crème Edit,<br>Chosen by Hand' in idx, 'redesign marker'
+           if SITE == 'sable':
+               assert '플래티넘' in idx
+           if SITE == 'aura':
+               assert 'i1785070343954_726_0_0.jpg' in idx, 'aura hero'
+               assert idx.count('36,580') == 2 and '36,352' not in idx and '36,263' not in idx, (idx.count('36,580'), idx.count('36,352'), idx.count('36,263'))
+           if SITE == 'creme':
+               assert not rule52.scan_banned(idx, allow_ordinary_immi=True), 'creme index banned'
+               assert idx.count('36,352') == 0 and idx.count('36,263') == 0
+           else:
+               assert '정품급' not in idx
+               md = rule52.RE_DESC.search(idx); mk = rule52.RE_KW.search(idx)
+               assert md and mk
+               toks = {x.strip().replace(' ', '') for x in mk.group(2).split(',') if x.strip()}
+               a = idx.find('id="seoGuideHome"'); e = idx.find('</section>', a); guide = idx[a:e]
+               for k in rule52.KW16:
+                   assert k in md.group(2), ('index desc miss', k)
+                   assert k.replace(' ', '') in toks, ('index kw miss', k)
+                   assert k in guide, ('index guide miss', k)
+           sm7 = open('sitemap-7.xml', encoding='utf-8').read()
+           locs = re.findall(r'<loc>([^<]+)</loc>', sm7)
+           assert len(locs) == 6588 and len(set(locs)) == 6588, len(locs)
+           assert locs[-1].endswith('/p/1089_228/')
+           for i in range(1, 8):
+               n = len(re.findall(r'<loc>', open('sitemap-%d.xml' % i, encoding='utf-8').read()))
+               assert n == [4997, 4999, 4997, 5000, 5000, 5000, 6588][i - 1], (i, n)
+           print('index + sitemap ok')
+           print('GUARD PASS')
+          PY
+
+      - name: 커밋·푸시 — data 80 · /p/ 37 + 워크플로 제거
+        run: |
+          set -euo pipefail
+          push_fn() {
+            for i in 1 2 3; do
+              if git push origin HEAD:main; then return 0; fi
+              echo "push 재시도 $i"; sleep 5
+              git pull --rebase origin main || true
+            done
+            return 1
+          }
+          git add -A
+          git commit -q -m "12-30 30회차 수리·AS 동기화 — 1089_41 아우터 · 1085_11 실사 표지(8장) · 1085_153·1079_128/131·1044_10·21_6882·6_210 표지 통일 · 28_193/28_206 반클리프 아펠 목걸이 · 21_4068 치수 · sub 교정 13건 · ambiguous 3,937" --no-verify
+          push_fn
+          git rm -q .github/workflows/sync1230b.yml
+          git commit -q -m "임시 동기화 워크플로 제거 [skip ci]" --no-verify
+          push_fn
+          echo "FINAL $(git rev-parse HEAD)"
+
+      - name: 라이브 반영 확인 (meta updated · p/1079_128·1085_11 표지 · rule52 · wf 404, 최대 90회)
+        run: |
+          set -euo pipefail
+          url="https://wldms141692-debug.github.io"
+          ok=no
+          for i in $(seq 1 90); do
+            code=$(curl -sS -m 20 -o /tmp/live_meta.json -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/data/meta.json?notrack=1&v=ci$(date +%s)$i" || true)
+            mt=$(python3 -c "import json;print(json.load(open('/tmp/live_meta.json')).get('total'))" 2>/dev/null || echo x)
+            mu=$(python3 -c "import json;print(json.load(open('/tmp/live_meta.json')).get('updated'))" 2>/dev/null || echo x)
+            st=$(python3 -c "import json;m=json.load(open('/tmp/live_meta.json'));print('yes' if (m.get('light',{}).get('tag')==m.get('updated') and not m.get('light',{}).get('stale')) else 'no')" 2>/dev/null || echo x)
+            c1=$(curl -sS -m 20 -o /tmp/live_1079.html -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/p/1079_128/?notrack=1&v=ci$(date +%s)$i" || true)
+            c2=$(curl -sS -m 20 -o /tmp/live_1085.html -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/p/1085_11/?notrack=1&v=ci$(date +%s)$i" || true)
+            c3=$(curl -sS -m 20 -o /tmp/live_idx.html -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/?notrack=1&v=ci$(date +%s)$i" || true)
+            wf=$(curl -sS -m 20 -o /dev/null -w '%{http_code}' -H 'Cache-Control: no-cache' "$url/.github/workflows/sync1230b.yml?v=ci$(date +%s)$i" || true)
+            echo "try $i meta $code $mt $mu fresh=$st p1079 $c1 p1085 $c2 idx $c3 wf $wf"
+            if [ "$code" = "200" ] && [ "$mt" = "36580" ] && [ "$mu" = "2026-12-30T02:53:45.910Z" ] && [ "$st" = "yes" ] && [ "$c1$c2$c3" = "200200200" ] && [ "$wf" = "404" ]; then
+              if grep -qF 'i1786609505080_2172_0_2.jpg' /tmp/live_1079.html && grep -qF 'CREME BOUTIQUE' /tmp/live_1079.html && grep -qF 'i1696863345_1367_0.jpg' /tmp/live_1085.html && ! grep -qF 'i1725894828_2297_0.jpg' /tmp/live_1085.html; then ok=yes; break; fi
+            fi
+            sleep 10
+          done
+          echo "live ok=$ok"
+          test "$ok" = yes
