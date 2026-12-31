@@ -1,0 +1,470 @@
+name: sync0101a
+# 01-01 동기화 — 1번 29011f4ca2 (36,762) · 삭제 4건 · 셋업 · 1091_17 교정 → 4곳
+on:
+  push:
+    paths:
+      - '.github/workflows/sync0101a.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync0101a
+  cancel-in-progress: false
+
+env:
+  SITE: creme
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 20
+
+      - name: 준비 — 기준 HEAD 확인 + 페이로드 검증·압축 해제
+        run: |
+          set -euo pipefail
+          ok=no
+          for i in $(seq 0 19); do
+            if [ "$i" = 0 ]; then c=HEAD; else c="HEAD~$i"; fi
+            if [ "$(git rev-parse "$c" 2>/dev/null || true)" = "b185931808dfe53d60aa65629705912b8c75623a" ]; then ok=yes; break; fi
+          done
+          if [ "$ok" != yes ]; then echo "base HEAD mismatch"; git log --oneline -8; exit 1; fi
+          echo "base=b185931808dfe53d60aa65629705912b8c75623a ok"
+          git config --global user.name "vivid-bot"
+          git config --global user.email "vivid-bot@users.noreply.github.com"
+          test -f ".github/workflows/sync0101a_payload.tar.gz"
+          test "$(sha256sum .github/workflows/sync0101a_payload.tar.gz | cut -d' ' -f1)" = "3edb15a530f5ef0ed752010a046809f4cf8dbc25127744c2513f131b80ed5f5d"
+          mkdir -p /tmp/pay
+          tar -xzf ".github/workflows/sync0101a_payload.tar.gz" -C /tmp/pay
+          python3 - <<'PY'
+          import json, os
+          sm = json.load(open('/tmp/pay/_shared_manifest.json', encoding='utf-8'))
+          assert len(sm['data_files']) == 153 and len(sm['data_sha256']) == 153
+          assert sm['total'] == 36762 and sm['updated'] == '2026-12-31T18:33:59.407Z'
+          assert len(sm['changed_ids']) == 26 and sm['gone'] == ['21_2017', '37_32', '39_1077', '39_485']
+          assert len(sm['browse_changed']) == 20
+          for rel in sm['data_files']:
+              assert os.path.isfile('/tmp/pay/' + rel), rel
+          for f in ('render_pages.py', 'rule52.py', 'browse_clean_0101.py', 'sitemap_update_0101.py',
+                    'patch_index_be.py', 'build_light_new.py',
+                    'sc/sync604.py', 'sc/fix_dbbc.py', 'sc/kw418.py', 'sc/content.py',
+                    'tpl/creme_1080_1.html', 'ko_body.json', 'ko_body_317.json', 'ko_body_1090.json',
+                    'ko_body_1091.json', '_shared_manifest.json'):
+              assert os.path.isfile('/tmp/pay/' + f), f
+          print('payload ok', len(sm['data_files']), 'data files')
+          PY
+
+      - name: 데이터 반영 (153파일) + /p/ 재렌더 (변경 26·삭제 4) + /browse/ 정리 (20쪽 20카드) + 사이트맵 + index·tools
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, shutil
+          sm = json.load(open('/tmp/pay/_shared_manifest.json', encoding='utf-8'))
+          for rel in sm['data_files']:
+              os.makedirs(os.path.dirname(rel) or '.', exist_ok=True)
+              shutil.copyfile('/tmp/pay/' + rel, rel)
+          print('copied data', len(sm['data_files']))
+          PY
+          python3 /tmp/pay/render_pages.py --site creme --root . --sc /tmp/pay/sc --tpl /tmp/pay/tpl/creme_1080_1.html --ko /tmp/pay/ko_body.json --ko2 /tmp/pay/ko_body_317.json --ko3 /tmp/pay/ko_body_1090.json --ko4 /tmp/pay/ko_body_1091.json --rule /tmp/pay --out /tmp/render_result.json
+          python3 /tmp/pay/browse_clean_0101.py --site creme --root . --out /tmp/browse_result.json
+          python3 /tmp/pay/sitemap_update_0101.py --site creme --root .
+          python3 /tmp/pay/patch_index_be.py --site creme --root .
+          python3 - <<'PY'
+          import json
+          sm = json.load(open('/tmp/pay/_shared_manifest.json', encoding='utf-8'))
+          r = json.load(open('/tmp/render_result.json', encoding='utf-8'))
+          assert r['changed'] == 26 and r['new'] == 0 and r['same'] == 36736 and r['total'] == 36762, r
+          assert sorted(r['changed_ids']) == sorted(sm['changed_ids']), 'changed ids'
+          assert r['gone'] == sm['gone']
+          assert r['pdesc'] == {'1086': 597, '1087': 104, '1088': 88, '1089': 228, '1090': 199, '1091': 32}, r['pdesc']
+          b = json.load(open('/tmp/browse_result.json', encoding='utf-8'))
+          assert b['changed'] == 20 and b['removed_cards'] == 20 and b['pages'] == 1098, b
+          assert sorted(b['changed_paths']) == sorted(sm['browse_changed']), 'browse paths'
+          print('render+browse ok', r['changed'], r['gone'], b['removed_cards'])
+          PY
+
+      - name: 가드 검증 (경로 208 · data 153 sha · meta · 표본 · /p/ 36762 전수 pdesc 1248·규칙52·p_agg · browse 1098 · seo0101 33 · index · 사이트맵)
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, subprocess, hashlib, re, sys, glob
+          sys.path.insert(0, '/tmp/pay')
+          import rule52
+
+          def sha256f(p):
+              h = hashlib.sha256()
+              with open(p, 'rb') as f:
+                  for b in iter(lambda: f.read(1 << 20), b''):
+                      h.update(b)
+              return h.hexdigest()
+
+          def blobsha1(b):
+              return hashlib.sha1(b'blob %d\0' % len(b) + b).hexdigest()
+
+          sm = json.load(open('/tmp/pay/_shared_manifest.json', encoding='utf-8'))
+          SITE = 'creme'
+          P_AGG = 'c292b979371fa49175ef9edfc7a0f048dea947998b8ab156863eed4530c372ab'
+          B_AGG = '7ef79c50a2a022542e74e95d7c21ecf531064c2bd3795e139ba5533846d97c48'
+          IDX_SHA = '5b34f7ca3ada9542b55c1c7212b2d0c5bd3cd26ea05502c2733c889db9bb7b3d'
+          T = 36762
+          UPDATED = '2026-12-31T18:33:59.407Z'
+          CUT = 1798137239
+          LATEST = 1798705752
+          META_SHA = '2789759c3963637f70cb01be69998fee83abdbb24dffb72d33e4756b7a0ec681'
+          EDITED_SHA = '5407348fb24482d12bd27db89c6d22c28ba99085fb5383b274f241f47fd2ba0c'
+          BUILD_LIGHT_SHA = '1cb1aba6c005c59935cbcde3d6fc928a264c94a53832a3f3a340c41c5ac0af2f'
+          GONE = ['21_2017', '37_32', '39_1077', '39_485']
+          CHG_P = ['1091_17', '21_2010', '21_2014', '21_2015', '21_2019', '21_202', '21_2020', '21_5618', '37_3', '37_30', '37_31', '37_33', '37_34', '37_35', '39_1074', '39_1075', '39_1076', '39_1078', '39_1079', '39_108', '39_482', '39_483', '39_484', '39_486', '39_487', '39_488']
+          DATA_CHG = ['data/ambiguous.json', 'data/c/chanel-5.json', 'data/c/s-bv-0.json', 'data/c/s-chanel-2.json', 'data/c/s-chanel-4.json', 'data/deleted-ids.json', 'data/deleted.json', 'data/edited.json', 'data/l/c/chanel-5.json', 'data/l/c/s-bv-0.json', 'data/l/c/s-chanel-2.json', 'data/l/c/s-chanel-4.json', 'data/l/n/all-40.json', 'data/l/n/all-42.json', 'data/l/n/all-46.json', 'data/l/n/all-47.json', 'data/l/n/all-53.json', 'data/l/n/all-55.json', 'data/l/n/all-56.json', 'data/l/n/all-59.json', 'data/l/n/all-61.json', 'data/l/n/all-62.json', 'data/l/n/all-64.json', 'data/l/n/all-67.json', 'data/l/n/all-73.json', 'data/l/n/bag-11.json', 'data/l/n/bag-12.json', 'data/l/n/shoes-11.json', 'data/l/n/shoes-12.json', 'data/l/n/shoes-13.json', 'data/l/n/shoes-14.json', 'data/l/n/shoes-17.json', 'data/l/n/shoes-5.json', 'data/l/n/shoes-6.json', 'data/l/n/shoes-7.json', 'data/l/n/shoes-8.json', 'data/l/s/bag-shoulder-15.json', 'data/l/s/bag-shoulder-16.json', 'data/l/s/bag-shoulder-17.json', 'data/l/s/bag-shoulder-18.json', 'data/l/s/bag-shoulder-19.json', 'data/l/s/bag-shoulder-20.json', 'data/l/s/bag-shoulder-21.json', 'data/l/s/bag-shoulder-22.json', 'data/l/s/bag-shoulder-23.json', 'data/l/s/bag-shoulder-24.json', 'data/l/s/bag-shoulder-25.json', 'data/l/s/bag-shoulder-26.json', 'data/l/s/bag-shoulder-27.json', 'data/l/s/bag-shoulder-28.json', 'data/l/s/bag-shoulder-29.json', 'data/l/s/bag-shoulder-30.json', 'data/l/s/bag-shoulder-31.json', 'data/l/s/bag-shoulder-32.json', 'data/l/s/bag-shoulder-33.json', 'data/l/s/bag-shoulder-34.json', 'data/l/s/bag-shoulder-35.json', 'data/l/s/bag-shoulder-36.json', 'data/l/s/bag-shoulder-37.json', 'data/l/s/bag-shoulder-38.json', 'data/l/s/bag-shoulder-39.json', 'data/l/s/bag-shoulder-40.json', 'data/l/s/bag-shoulder-41.json', 'data/l/s/bag-shoulder-42.json', 'data/l/s/bag-shoulder-43.json', 'data/l/s/bag-shoulder-44.json', 'data/l/s/bag-shoulder-45.json', 'data/l/s/bag-shoulder-46.json', 'data/l/s/bag-shoulder-47.json', 'data/l/s/bag-shoulder-48.json', 'data/l/s/clothes-bottom-0.json', 'data/l/s/clothes-bottom-1.json', 'data/l/s/clothes-bottom-2.json', 'data/l/s/clothes-onepiece-0.json', 'data/l/s/clothes-outer-0.json', 'data/l/s/clothes-outer-1.json', 'data/l/s/clothes-outer-2.json', 'data/l/s/clothes-outer-3.json', 'data/l/s/clothes-outer-4.json', 'data/l/s/clothes-outer-5.json', 'data/l/s/clothes-outer-6.json', 'data/l/s/clothes-outer-7.json', 'data/l/s/clothes-outer-8.json', 'data/l/s/clothes-top-0.json', 'data/l/s/clothes-top-1.json', 'data/l/s/clothes-top-2.json', 'data/l/s/clothes-top-3.json', 'data/l/s/clothes-top-4.json', 'data/l/s/clothes-top-5.json', 'data/l/s/clothes-top-6.json', 'data/l/s/shoes-boots-0.json', 'data/l/s/shoes-boots-1.json', 'data/l/s/shoes-boots-2.json', 'data/l/s/shoes-boots-3.json', 'data/l/s/shoes-boots-4.json', 'data/l/s/shoes-loafer-10.json', 'data/l/s/shoes-loafer-11.json', 'data/l/s/shoes-loafer-12.json', 'data/l/s/shoes-loafer-4.json', 'data/l/s/shoes-loafer-6.json', 'data/l/s/shoes-loafer-7.json', 'data/l/s/shoes-loafer-8.json', 'data/l/s/shoes-loafer-9.json', 'data/l/s/shoes-sandal-0.json', 'data/l/s/shoes-sandal-1.json', 'data/l/s/shoes-sandal-2.json', 'data/l/s/shoes-sandal-3.json', 'data/l/s/shoes-sneakers-0.json', 'data/l/s/shoes-sneakers-1.json', 'data/l/s/shoes-sneakers-2.json', 'data/l/s/shoes-sneakers-3.json', 'data/l/s/shoes-sneakers-4.json', 'data/l/s/shoes-sneakers-5.json', 'data/m/chanel-5-1.json', 'data/m/chanel-5-2.json', 'data/m/chanel-5-3.json', 'data/m/chanel-5-4.json', 'data/m/s-bv-0-0.json', 'data/m/s-bv-0-1.json', 'data/m/s-chanel-2-0.json', 'data/m/s-chanel-2-1.json', 'data/m/s-chanel-2-2.json', 'data/m/s-chanel-2-3.json', 'data/m/s-chanel-2-4.json', 'data/m/s-chanel-4-0.json', 'data/m/s-chanel-4-1.json', 'data/m/s-chanel-4-2.json', 'data/m/s-chanel-4-3.json', 'data/m/s-chanel-4-4.json', 'data/meta.json', 'data/n/all-40.json', 'data/n/all-53.json', 'data/n/all-55.json', 'data/n/all-59.json', 'data/n/bag-11.json', 'data/n/shoes-11.json', 'data/n/shoes-5.json', 'data/n/shoes-8.json', 'data/nx.json', 'data/pi/1.json', 'data/pi/19.json', 'data/pi/25.json', 'data/pi/34.json', 'data/pi/49.json', 'data/pi/52.json', 'data/pi/53.json', 'data/s-bag.json', 'data/s-clothes.json', 'data/s-shoes.json', 'data/t/chanel-5.json', 'data/t/s-bv-0.json', 'data/t/s-chanel-2.json', 'data/t/s-chanel-4.json']
+          BROWSE_CHG = ['browse/22/index.html', 'browse/30/index.html', 'browse/31/index.html', 'browse/34/index.html', 'browse/b/bottega-veneta/flats/index.html', 'browse/b/bottega-veneta/index.html', 'browse/b/bottega-veneta/shoes/index.html', 'browse/b/chanel/11/index.html', 'browse/b/chanel/12/index.html', 'browse/b/chanel/7/index.html', 'browse/b/chanel/backpack/index.html', 'browse/b/chanel/bags/7/index.html', 'browse/b/chanel/flats/index.html', 'browse/b/chanel/mule/index.html', 'browse/b/chanel/shoes/4/index.html', 'browse/b/chanel/shoes/6/index.html', 'browse/g/bag/9/index.html', 'browse/g/shoes/5/index.html', 'browse/g/shoes/7/index.html', 'browse/g/shoes/9/index.html']
+          AURA_SEO_33 = {"browse/b/chanel/bags/index.html": "2207de24721e7d8e6793affdae8280e9835635a9c8541ed9f3a3450947b13938", "browse/b/chanel/clothing/index.html": "72c7647c68a19c9bddef78f8155fa12750fcb15e406ba20507f33918c9f176a2", "browse/b/chanel/coat/index.html": "4ee5c3bbbbcb37dc3bf704c06d6f85d352b3dcd416980d715ec233b31b57914a", "browse/b/chanel/denim/index.html": "6cb6b59c0c19eb3d266351be2fc0a1454880cf82accb283bcb804590bf143f0e", "browse/b/chanel/dress/index.html": "6d62699958f66352c1fa1022e161c0c075aa305e7dbd530cb8bf2e5a30f8a55c", "browse/b/chanel/index.html": "79c183bacec47df5156e9ecec6166f09d4cb8a7f996139fb2ca26ce6e6ac68c7", "browse/b/chanel/jacket/index.html": "60f4715d675db58d6d965f49bbeeb21a785926cab1b1960f1d6d431f7411b626", "browse/b/chanel/knit/index.html": "a1507a2b842ec0c86571dddc84268bf01d008cb78318caf1fd1946045acc9577", "browse/b/chanel/pants/index.html": "5a2720adb65629245c02ac29f89fecab4ceceddf6bfe029e8627f5b60fe44901", "browse/b/chanel/shirt/index.html": "f477ee1f186fa54c88334c378a1eda48c6439367f40ec1c51d1d503e6b320120", "browse/b/chanel/skirt/index.html": "d2814673f47596f6c214dc18ad99f155efb7767d03dc6038c21d63bd5142af47", "browse/b/chanel/vest/index.html": "42decc201c17300a54c9fc6844d84280fc0bdaa3ba8bd3ddb3a34648f4fefe77", "browse/b/index.html": "18c2378a16803a63252aab7b8b19160d022a3769bc8149e8b6f0031da044aafb", "browse/b/prada/clothing/index.html": "1a67cc0914ece1b6c1ea9696a33d6751ade98aa497a9103c4b80d9ee931f4948", "browse/b/prada/index.html": "02bed953d1e7278bf58a7e74568478234c058215d5f39f8bbcfa1ea2cf08a325", "browse/b/prada/padding/index.html": "2622f002bd594a5dee2057d666ef1570bbfb8258e694c9fe6b1b867552d05c25", "browse/g/bag/index.html": "050cc443a3c0a30ea2a6695f99c137aa6ac17bc01bd61bc938f10fbea36a3868", "browse/g/clothes/index.html": "c0b0978c6120bddebaaf5e479af56d256eaafbc8e235a2643d3f2139130a8b06", "browse/m/chanel-22/index.html": "ae8692e3e533e9bb40d78da4717b368c0fa79a52c1a6d6e9469ac3f3a572e6be", "browse/m/chanel-25/index.html": "c656602b529f27d81bfb167a8742bbbbadf6211048c943efad5a600a8c9fd628", "browse/m/chanel-255/index.html": "256e74388207814c9f4584bb3d83733d016a7d02f4d8967da82baec63026d6f5", "browse/m/chanel-baguette/index.html": "bc95df912323c201ef0794c3883d99320b12fc057d842c9280318d738d7e9224", "browse/m/chanel-boy/index.html": "579ab7e2df4d56c9551d9eff6f6ac1bb25df71856a5d6c25121e62d1d883bc81", "browse/m/chanel-cerf-tote/index.html": "d753eaf745e51688cc6491f0ed10d3fed4b73e7642e607bf1e518e76bcc46371", "browse/m/chanel-classic/index.html": "889f5f2630377f8fe034431a0dfae215f2eaf3bd71ee339e2772668224826feb", "browse/m/chanel-coco-handle/index.html": "d756076c2eaeff101be0c2414aafb0c84f0a6f564edd60fd9fe54843bc7e6227", "browse/m/chanel-gabrielle/index.html": "daf1fdc609183d5e1593b1ac3596d279fcc04e132b9e4050d15640a647aa95a7", "browse/m/chanel-kelly/index.html": "1c84953d1d345b0883b1764be19ed3e1128cad3fb3075acc24a85ae6786bab89", "browse/m/chanel-preppy-coco/index.html": "f9dcc5b067704773585a39e11d7162bb8618e6f18b2e373da71ad7c3d8bbca8f", "browse/m/chanel-square-mini/index.html": "af074022c7619e01da009f89534d26c55f13dc4d98d3b6bb488d3e90d2879395", "browse/m/chanel-trendy-cc/index.html": "db62e3fa9f231580f2470d018c6a78f57c4cc9ee33054f9bc60737cadb727f0d", "browse/m/chanel-vanity/index.html": "f2cb327c7b38f1690d95f81b44c5c5dc38d712eae82b722a19b3d52e4d7a7670", "browse/m/chanel-woc/index.html": "84fd8c21aa9966e1f90ce0b96e7ac3dc667711cbe577b83dc00cb9cc5232d8d0"}
+          EXP_SM = [4993, 4988, 4977, 4997, 4994, 4997, 6817]
+          ROB = '<meta name="robots" content="index, follow, max-image-preview:large">'
+          ROB_OLD = '<meta name="robots" content="index, follow">'
+          GB = '<meta name="googlebot" content="index, follow, max-image-preview:large">'
+          RE_DESC = re.compile(r'<meta name="description" content="(.*?)">', re.S)
+          KO4 = json.load(open('/tmp/pay/ko_body_1091.json', encoding='utf-8'))
+          SETUP_LINES = ["var CLOTHES_SUBS = ['아우터', '원피스', '상의', '하의', '셋업'];",
+                         "clothes: {'아우터':'outer', '원피스':'onepiece', '상의':'top', '하의':'bottom', '셋업':'setup'},",
+                         "clothes: ['아우터', '원피스', '상의', '하의', '셋업'],"]
+          import html as _html
+          def esc(s):
+              return _html.escape(s, quote=True)
+
+
+          def check_kw16(s):
+              if '정품급' in s:
+                  return '정품급'
+              md = RE_DESC.search(s)
+              mk = rule52.RE_KW.search(s)
+              if not md or not mk:
+                  return 'no desc/kw'
+              d = md.group(1)
+              toks = {x.strip().replace(' ', '') for x in mk.group(2).split(',') if x.strip()}
+              body = s[s.find('<body'):]
+              for k in rule52.KW16:
+                  if k not in d or k.replace(' ', '') not in toks or k not in body:
+                      return 'miss ' + k
+              return None
+
+
+          # ---- 1. git status: 예상 경로만 변경
+          out = subprocess.run(['git', 'status', '--porcelain', '-uall'], capture_output=True, text=True).stdout
+          chg = []; dele = []; untr = []
+          for ln in out.splitlines():
+              if not ln.strip():
+                  continue
+              st = ln[:2]; p = ln[3:].split(' -> ')[-1].strip('"')
+              if 'D' in st: dele.append(p)
+              elif '?' in st: untr.append(p)
+              else: chg.append(p)
+          exp_mod = sorted(DATA_CHG + ['p/%s/index.html' % x for x in CHG_P] + BROWSE_CHG
+                           + ['sitemap-3.xml', 'sitemap-4.xml', 'sitemap.xml', 'index.html', 'tools/build_light.py'])
+          exp_del = sorted('p/%s/index.html' % x for x in GONE)
+          assert sorted(chg) == exp_mod, ('mod mismatch', sorted(set(chg) ^ set(exp_mod))[:10], len(chg))
+          assert untr == [], ('untracked mismatch', untr[:10])
+          assert sorted(dele) == exp_del, ('del mismatch', dele)
+          print('changed paths ok: mod %d + del %d' % (len(chg), len(dele)))
+
+          # ---- 2. data sha (153) + meta/edited
+          assert len(sm['data_files']) == 153 and len(sm['data_sha256']) == 153
+          for rel, h in sm['data_sha256'].items():
+              assert sha256f(rel) == h, ('data sha', rel)
+          assert sha256f('data/meta.json') == META_SHA
+          assert sha256f('data/edited.json') == EDITED_SHA
+          m = json.load(open('data/meta.json', encoding='utf-8'))
+          assert m['total'] == T and m['updated'] == UPDATED and m['light']['tag'] == UPDATED
+          assert 'stale' not in m['light'] and m['light']['v'] == 2 and m['light']['bucket'] == 64
+          assert m['feed'] == {'all': 123, 'chunk': 300}
+          assert m['season'] == {'week': {'count': 1963, 'cut': CUT}, 'winter': {'count': 4125}, 'holiday': {'count': 24699}}
+          assert m['sizediff']['count'] == 0 and m['fewphoto']['count'] == 3 and m['latest'] == LATEST
+          assert m['light']['sub']['clothes'].get('setup') == {'n': 0, 'count': 0}, m['light']['sub']['clothes']
+          assert m['light']['sub']['clothes']['outer'] == {'n': 9, 'count': 2573}
+          assert m['light']['sub']['clothes']['top'] == {'n': 7, 'count': 2049}
+          assert m['light']['sub']['clothes']['onepiece'] == {'n': 1, 'count': 253}
+          assert m['light']['sub']['clothes']['bottom'] == {'n': 3, 'count': 779}
+          assert m['light']['sub']['shoes'] == {'sneakers': {'n': 6, 'count': 1726}, 'loafer': {'n': 16, 'count': 4514},
+                                                'boots': {'n': 5, 'count': 1446}, 'sandal': {'n': 7, 'count': 1806}}
+          assert m['light']['sub']['bag'] == {'shoulder': {'n': 49, 'count': 14689}, 'clutch': {'n': 1, 'count': 275},
+                                              'backpack': {'n': 1, 'count': 243}}
+          assert {g['key']: g['count'] for g in m['groups']} == {
+              'bag': 15207, 'clothes': 5654, 'shoes': 9492, 'wallet': 2260, 'watch': 445, 'jewelry': 1375, 'hat': 1688, 'belt': 641}
+          assert len(m['categories']) == 141
+          print('data sha + meta ok')
+
+          # ---- 3. data 표본
+          nall = {}
+          for f in glob.glob('data/n/all-*.json'):
+              for r in json.load(open(f, encoding='utf-8')):
+                  nall[str(r['i'])] = r
+          assert len(nall) == T
+          for pid in GONE:
+              assert pid not in nall, pid
+          assert '1091_17' in nall and nall['1091_17']['n'] == '샤넬 탑핸들백'
+          r9 = nall['1091_9']
+          assert r9['n'] == '샤넬 의류' and r9['nd'] == '샤넬 의류' and r9['c'] == '의류' and r9['d'] == '511512' and r9['title'] == '' and r9['x'] == 'c-chanel', r9
+          r30 = nall['1091_30']
+          assert r30['n'] == '에르메스 버킨 25' and r30['c'] == '가방' and r30['s'] == 'bag'
+          assert nall['1085_11']['n'] == '에르메스 담요'
+          for fn, cnt in (('s-bag', 15207), ('s-clothes', 5654), ('s-hat', 1688), ('s-shoes', 9492),
+                          ('s-wallet', 2260), ('s-jewelry', 1375), ('s-belt', 641), ('s-watch', 445)):
+              rows = json.load(open('data/%s.json' % fn, encoding='utf-8'))
+              assert len(rows) == cnt, (fn, len(rows))
+          sb = json.load(open('data/s-bag.json', encoding='utf-8'))
+          assert not any(str(x[5]) in GONE for x in sb)
+          row = [x for x in sb if str(x[5]) == '1091_30']
+          assert len(row) == 1 and row[0][0] == '에르메스 버킨 25' and row[0][10] == '숄더·크로스·토트', row
+          assert sum(1 for x in sb if str(x[5]).startswith('1091_')) == 12
+          scl = json.load(open('data/s-clothes.json', encoding='utf-8'))
+          assert not any(str(x[5]) in GONE for x in scl)
+          assert sum(1 for x in scl if str(x[5]).startswith('1091_')) == 20
+          sclm = {str(x[5]): x[10] for x in scl}
+          assert sclm['1083_226'] == '아우터' and sclm['1075_17'] == '원피스' and sclm['1075_48'] == '아우터' and sclm['1077_9'] == '상의'
+          assert sum(1 for x in scl if x[10] == '셋업') == 0
+          ssh = json.load(open('data/s-shoes.json', encoding='utf-8'))
+          assert not any(str(x[5]) in GONE for x in ssh)
+          shm = {str(x[5]): x[10] for x in ssh}
+          assert shm['39_2238'] == '운동화' and shm['39_103'] == '운동화' and shm['48_528'] == '구두/로퍼' and shm['39_1773'] == '샌들/슬리퍼'
+          for fn in ('t/chanel-5', 't/s-bv-0', 't/s-chanel-2', 't/s-chanel-4'):
+              t = json.load(open('data/%s.json' % fn, encoding='utf-8'))
+              assert not any(g in t for g in GONE), (fn, [g for g in GONE if g in t])
+          dups = json.load(open('data/duplicates.json', encoding='utf-8'))
+          assert dups['count'] == 200 and len(dups['items']) == 200
+          amb = json.load(open('data/ambiguous.json', encoding='utf-8'))
+          assert len(amb['items']) == 3676 and amb['updated'] == '2026-12-31T16:15:52.205Z'
+          de = json.load(open('data/deleted.json', encoding='utf-8'))
+          assert len(de['items']) == 503 and de['updated'] == '2026-12-31T18:33:52.148Z'
+          deids = json.load(open('data/deleted-ids.json', encoding='utf-8'))
+          assert deids['count'] == 503 and all(str(x['d']) in deids['ids'] for x in de['items'] if x['i'] in GONE)
+          nx = json.load(open('data/nx.json', encoding='utf-8'))
+          assert nx['updated'] == '2026-12-31T18:33:59Z' and sum(nx['n']['all']) == T and len(nx['n']['all']) == 123
+          assert sum(nx['n']['shoes']) == 9492 and sum(nx['n']['bag']) == 15207
+          ed = json.load(open('data/edited.json', encoding='utf-8'))
+          assert len(ed['items']) == 5544 and ed['updated'] == '2026-12-31T16:15:52.205Z'
+          assert ed['items']['507669']['sub'] == '아우터' and ed['items']['507669']['at'] == '2026-12-31T16:05:01.449Z'
+          assert ed['items']['509857']['n'] == '에르메스 담요'
+          assert ed['items']['500641']['i'] == '39_2238' and ed['items']['500641']['sub'] == '운동화'
+          assert ed['items']['506626']['i'] == '1059_49' and ed['items']['506626']['sub'] == '아우터'
+          nrows = sum(len(json.load(open(f, encoding='utf-8'))) for f in glob.glob('data/n/*.json'))
+          crows = sum(len(json.load(open(f, encoding='utf-8'))) for f in glob.glob('data/c/*.json'))
+          lrows = sum(len(json.load(open(f, encoding='utf-8'))) for f in glob.glob('data/l/n/all-*.json'))
+          mrows = sum(len(json.load(open(f, encoding='utf-8'))) for f in glob.glob('data/m/*.json'))
+          assert (nrows, crows, lrows, mrows) == (2 * T, T, T, T), (nrows, crows, lrows, mrows)
+          print('data samples ok: 삭제 4건·셋업·관리자 15건·edited 5544·amb 3676·deleted 503·nx')
+
+          # ---- 4. /p/ 36762 전수: pdesc 1248 · 규칙52 · p_agg
+          pids = sorted(d for d in os.listdir('p') if os.path.isdir(os.path.join('p', d)))
+          assert len(pids) == T, len(pids)
+          for pid in GONE:
+              assert not os.path.exists('p/%s' % pid), ('gone exists', pid)
+          plines = []
+          pd = {'1086': 0, '1087': 0, '1088': 0, '1089': 0, '1090': 0, '1091': 0}
+          bad = None
+          for pid in pids:
+              b = open('p/%s/index.html' % pid, 'rb').read()
+              s = b.decode('utf-8')
+              plines.append('p/%s/index.html %s\n' % (pid, blobsha1(b)))
+              c = s.count('class="pdesc"')
+              if c:
+                  pd[pid[:4]] += c
+              if SITE == 'creme':
+                  bb = rule52.scan_banned(s)
+                  if bb:
+                      bad = (pid, bb[:2]); break
+              else:
+                  r = check_kw16(s)
+                  if r:
+                      bad = (pid, r); break
+          assert bad is None, bad
+          assert pd == {'1086': 597, '1087': 104, '1088': 88, '1089': 228, '1090': 199, '1091': 32}, pd
+          assert sum(pd.values()) == 1248
+          pagg = hashlib.sha256(''.join(plines).encode()).hexdigest()
+          assert pagg == P_AGG, ('p_agg', pagg[:16], P_AGG[:16])
+          print('p ok: 36762 pages, pdesc 1248 (597/104/88/228/199/32), rule52 ok, p_agg', pagg[:16])
+
+          s17 = open('p/1091_17/index.html', encoding='utf-8').read()
+          assert '<h1>샤넬 탑핸들백</h1>' in s17 and 'AP5195' in s17 and '5159' not in s17, '1091_17 교정'
+          assert esc(KO4['1091_17']) in s17 and s17.count('class="pdesc"') == 1
+          s9 = open('p/1091_9/index.html', encoding='utf-8').read()
+          assert '<h1>샤넬 의류</h1>' in s9 and esc(KO4['1091_9']) in s9
+          s30 = open('p/1091_30/index.html', encoding='utf-8').read()
+          assert '<h1>에르메스 버킨 25</h1>' in s30 and esc(KO4['1091_30']) in s30
+          for cpid in CHG_P:
+              s = open('p/%s/index.html' % cpid, encoding='utf-8').read()
+              for g in GONE:
+                  assert '/p/%s/' % g not in s, (cpid, g)
+          print('p 1091_17(AP5195) + 1091_9/30 + 이웃 26 ok')
+
+          # ---- 5. browse 1,098 전수
+          blines = []
+          nb = 0
+          for dp, _, names in os.walk('browse'):
+              if 'index.html' not in names:
+                  continue
+              f = os.path.join(dp, 'index.html')
+              b = open(f, 'rb').read()
+              rel = f.replace(os.sep, '/')
+              blines.append('%s %s\n' % (rel, blobsha1(b)))
+              nb += 1
+              s = b.decode('utf-8')
+              for g in GONE:
+                  assert '/p/%s/' % g not in s, (rel, g)
+              if SITE == 'creme':
+                  assert not rule52.scan_banned(s), (rel, 'banned')
+              else:
+                  assert check_kw16(s) is None, (rel, 'kw')
+              dd = RE_DESC.search(s).group(1)
+              assert len(dd) <= 155 and dd.endswith('.'), (rel, 'desc', len(dd))
+              if rel.startswith('browse/m/') or (SITE == 'aura' and rel in ('browse/b/chanel/bags/index.html', 'browse/b/chanel/dress/index.html', 'browse/b/prada/padding/index.html')):
+                  assert s.count(ROB) == 1 and GB in s and ROB_OLD not in s, (rel, 'robots large')
+              else:
+                  assert s.count(ROB_OLD) == 1 and ROB not in s, (rel, 'robots other')
+          blines.sort()
+          assert nb == 1098, nb
+          bagg = hashlib.sha256(''.join(blines).encode()).hexdigest()
+          assert bagg == B_AGG, ('browse_agg', bagg[:16], B_AGG[:16])
+          print('browse ok: 1098 pages, 삭제 4건 잔류 0, browse_agg', bagg[:16])
+          if SITE == 'aura':
+              for rel, h in AURA_SEO_33.items():
+                  assert sha256f(rel) == h, ('seo0101 33 preserved', rel)
+              s_bags = open('browse/b/chanel/bags/index.html', encoding='utf-8').read()
+              assert '<title>샤넬 가방 미러급 레플리카 5,513점 실물 스펙 — 아우라 볼트</title>' in s_bags
+              assert '샤넬 가방 미러급 레플리카 5,513점 — 아우라 볼트 스펙 인덱스' in s_bags
+              assert ROB in s_bags and GB in s_bags
+              assert '프라다 패딩 미러급 레플리카 199점 실물 스펙 — 아우라 볼트' in open('browse/b/prada/padding/index.html', encoding='utf-8').read()
+              assert '샤넬 원피스 미러급 레플리카 16점 실물 스펙 — 아우라 볼트' in open('browse/b/chanel/dress/index.html', encoding='utf-8').read()
+              print('aura seo0101 33 preserved + chanel/bags title ok')
+
+          # ---- 6. index + tools/build_light.py
+          idxb = open('index.html', 'rb').read()
+          idx = idxb.decode('utf-8')
+          assert hashlib.sha256(idxb).hexdigest() == IDX_SHA, 'index_sha'
+          for ln in SETUP_LINES:
+              assert idx.count(ln) == 1, ('setup line', ln)
+          assert idx.count(ROB) == 1 and GB in idx and ROB_OLD not in idx, 'index robots'
+          dd = RE_DESC.search(idx).group(1)
+          assert len(dd) <= 155 and dd.endswith('.'), ('index desc', len(dd))
+          assert 'id="rx-' in idx, 'redesign marker'
+          if SITE == 'sable':
+              assert '플래티넘' in idx
+          if SITE == 'aura':
+              assert 'i1785070343954_726_0_0.jpg' in idx, 'aura hero'
+              assert idx.count('36,762') == 2 and '36,766' not in idx and '36,736' not in idx
+          else:
+              assert '36,762' not in idx and '36,766' not in idx and '36,736' not in idx
+          if SITE == 'creme':
+              assert not rule52.scan_banned(idx, allow_ordinary_immi=True), 'creme index banned'
+              assert len(dd) == 121
+          else:
+              assert check_kw16(idx) is None, 'index rule52'
+              a = idx.find('id="seoGuideHome"'); e = idx.find('</section>', a)
+              guide = idx[a:e]
+              for k in rule52.KW16:
+                  assert k in guide, ('index guide miss', k)
+          assert sha256f('tools/build_light.py') == BUILD_LIGHT_SHA, 'tools/build_light.py sha'
+          assert "'셋업': 'setup'".encode('utf-8') in open('tools/build_light.py', 'rb').read()
+          print('index ok: sha, 셋업 3줄, robots/desc/rule52/redesign + tools/build_light.py')
+
+          # ---- 7. 사이트맵
+          all_locs = []
+          for i in range(1, 8):
+              locs_i = re.findall(r'<loc>([^<]+)</loc>', open('sitemap-%d.xml' % i, encoding='utf-8').read())
+              assert len(locs_i) == EXP_SM[i - 1], (i, len(locs_i))
+              all_locs += locs_i
+          assert len(all_locs) == len(set(all_locs)) == T + 1
+          assert sum(1 for l in all_locs if '/p/' in l) == T
+          for pid in GONE:
+              assert not any('/p/%s/' % pid in l for l in all_locs), pid
+          sx = open('sitemap.xml', encoding='utf-8').read()
+          for i in (3, 4):
+              assert '/sitemap-%d.xml</loc><lastmod>2027-01-01</lastmod>' % i in sx
+          for i in (1, 2, 5, 6, 7):
+              assert '/sitemap-%d.xml</loc><lastmod>2026-12-31</lastmod>' % i in sx
+          print('sitemap ok: 36763 locs, 삭제 4건 제거, lastmod 3·4 → 2027-01-01')
+
+          print('GUARD PASS')
+          PY
+
+      - name: 커밋·푸시 — data 153 · p 30 · browse 20 · sitemap 3 · index · tools + 워크플로·페이로드 제거
+        run: |
+          set -euo pipefail
+          push_fn() {
+            for i in 1 2 3; do
+              if git push origin HEAD:main; then return 0; fi
+              echo "push 재시도 $i"; sleep 5
+              git pull --rebase origin main || true
+            done
+            return 1
+          }
+          git add -A
+          git commit -q -m "01-01 동기화 — 1번 29011f4ca2(36,762) · 신발 2차 정리(삭제 3·세부분류 4) · 관리자 의류 세부분류 69건 · 중복 옛 상품 21_2017 삭제 · 셋업 코드(CLOTHES_SUBS·SUB_SLUG·AMB_SUBS·build_light) · 1091_17 모델번호 AP5195 교정 · /p/ 변경 26·삭제 4 · /browse/ 카드 20 제거 · 사이트맵 3·4 · AURA 36,762" --no-verify
+          push_fn
+          git rm -q .github/workflows/sync0101a.yml .github/workflows/sync0101a_payload.tar.gz
+          git commit -q -m "임시 동기화 워크플로·페이로드 제거 [skip ci]" --no-verify
+          push_fn
+          echo "FINAL $(git rev-parse HEAD)"
+
+      - name: 라이브 반영 확인 (meta updated · 삭제 4건 404 · 1091_17 AP5195 · 셋업 · browse · index, 최대 90회)
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, time, urllib.request, urllib.error
+          base = 'https://wldms141692-debug.github.io'
+          UPDATED = '2026-12-31T18:33:59.407Z'
+          def get(path):
+              u = base + path + ('&' if '?' in path else '?') + 'notrack=1&v=ci' + str(int(time.time() * 1000))
+              req = urllib.request.Request(u, headers={'Cache-Control': 'no-cache', 'User-Agent': 'Mozilla/5.0'})
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as r:
+                      return r.status, r.read()
+              except urllib.error.HTTPError as e:
+                  return e.code, b''
+          ok = False
+          for i in range(1, 91):
+              try:
+                  c, b = get('/data/meta.json')
+                  m = json.loads(b.decode('utf-8')) if c == 200 else {}
+                  fresh = (m.get('total') == 36762 and m.get('updated') == UPDATED and m.get('light', {}).get('tag') == UPDATED
+                           and not m.get('light', {}).get('stale')
+                           and m.get('light', {}).get('sub', {}).get('clothes', {}).get('setup') == {'n': 0, 'count': 0})
+                  c1, b1 = get('/data/edited.json')
+                  j1 = json.loads(b1.decode('utf-8')) if c1 == 200 else {}
+                  e_ok = len(j1.get('items', {})) == 5544 and j1.get('items', {}).get('507669', {}).get('sub') == '아우터'
+                  c2, b2 = get('/data/s-bag.json')
+                  j2 = json.loads(b2.decode('utf-8')) if c2 == 200 else []
+                  s_ok = len(j2) == 15207 and not any(str(x[5]) == '21_2017' for x in j2)
+                  c3, b3 = get('/data/ambiguous.json')
+                  j3 = json.loads(b3.decode('utf-8')) if c3 == 200 else {}
+                  a_ok = len(j3.get('items', [])) == 3676
+                  c4, b4 = get('/p/1091_17/')
+                  s4 = b4.decode('utf-8', 'ignore')
+                  p_ok = c4 == 200 and 'AP5195' in s4 and '5159' not in s4
+                  gone = {}
+                  for g in ('21_2017', '37_32', '39_485', '39_1077'):
+                      gone[g] = get('/p/%s/' % g)[0]
+                  g_ok = all(v == 404 for v in gone.values())
+                  c7, b7 = get('/browse/b/chanel/bags/7/')
+                  bb_ok = c7 == 200 and '/p/21_2017/' not in b7.decode('utf-8', 'ignore')
+                  c8, _ = get('/.github/workflows/sync0101a.yml')
+                  c8b, _ = get('/.github/workflows/sync0101a_payload.tar.gz')
+                  c9, b9 = get('/')
+                  ix = b9.decode('utf-8', 'ignore')
+                  idx_ok = c9 == 200 and '크렘 부티크' in ix and "var CLOTHES_SUBS = ['아우터', '원피스', '상의', '하의', '셋업'];" in ix
+                  if 'creme' == 'aura':
+                      idx_ok = idx_ok and ix.count('36,762') == 2 and '36,766' not in ix
+                  print('try', i, 'meta', c, fresh, 'edited', e_ok, 'bag', s_ok, 'amb', a_ok, 'p17', p_ok, 'gone', gone,
+                        'browse', bb_ok, 'wf', c8, c8b, 'idx', idx_ok)
+                  if fresh and e_ok and s_ok and a_ok and p_ok and g_ok and bb_ok and c8 == 404 and c8b == 404 and idx_ok:
+                      ok = True
+                      break
+              except Exception as e:
+                  print('try', i, 'err', repr(e))
+              time.sleep(10)
+          print('live ok', ok)
+          assert ok
+          PY
