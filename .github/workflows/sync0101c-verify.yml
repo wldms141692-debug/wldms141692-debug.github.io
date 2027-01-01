@@ -1,0 +1,108 @@
+name: sync0101c-verify
+# sync0101c 반영 최종 확인 (라이브) — 확인 후 스스로 제거
+on:
+  push:
+    paths:
+      - '.github/workflows/sync0101c-verify.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync0101c-verify
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 라이브 최종 상태 확인 (최대 60회)
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, time, urllib.request, urllib.error, hashlib
+          base = 'https://wldms141692-debug.github.io'
+          UPDATED = '2027-01-01T04:27:22.423Z'
+          ROB = '<meta name="robots" content="index, follow, max-image-preview:large">'
+          ROB_OLD = '<meta name="robots" content="index, follow">'
+          BARE = '<meta name="description">'
+          IDX_SHA = '1602f2b07a0b37815b0f832cdec0f9247cb769a2cad41915bf3c17e5f12c4fd7'
+          SITE = 'creme'
+          SEO33 = {}
+          TPAGES = ["browse/10/index.html", "browse/11/index.html", "browse/12/index.html", "browse/13/index.html", "browse/14/index.html", "browse/15/index.html", "browse/16/index.html", "browse/17/index.html", "browse/18/index.html", "browse/19/index.html", "browse/2/index.html", "browse/20/index.html", "browse/21/index.html", "browse/22/index.html", "browse/23/index.html", "browse/24/index.html", "browse/25/index.html", "browse/26/index.html", "browse/27/index.html", "browse/28/index.html", "browse/29/index.html", "browse/3/index.html", "browse/30/index.html", "browse/31/index.html", "browse/32/index.html", "browse/33/index.html", "browse/34/index.html", "browse/35/index.html", "browse/36/index.html", "browse/37/index.html", "browse/38/index.html", "browse/39/index.html", "browse/4/index.html", "browse/40/index.html", "browse/41/index.html", "browse/42/index.html", "browse/43/index.html", "browse/44/index.html", "browse/45/index.html", "browse/46/index.html", "browse/47/index.html", "browse/48/index.html", "browse/49/index.html", "browse/5/index.html", "browse/50/index.html", "browse/51/index.html", "browse/52/index.html", "browse/53/index.html", "browse/54/index.html", "browse/55/index.html", "browse/56/index.html", "browse/57/index.html", "browse/58/index.html", "browse/59/index.html", "browse/6/index.html", "browse/60/index.html", "browse/61/index.html", "browse/62/index.html", "browse/63/index.html", "browse/64/index.html", "browse/65/index.html", "browse/66/index.html", "browse/67/index.html", "browse/68/index.html", "browse/69/index.html", "browse/7/index.html", "browse/70/index.html", "browse/71/index.html", "browse/72/index.html", "browse/73/index.html", "browse/8/index.html", "browse/9/index.html", "browse/b/index.html", "browse/brands/index.html", "browse/index.html"]
+          def get(path):
+              u = base + path + ('&' if '?' in path else '?') + 'notrack=1&v=cv' + str(int(time.time() * 1000))
+              req = urllib.request.Request(u, headers={'Cache-Control': 'no-cache', 'User-Agent': 'Mozilla/5.0'})
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as r:
+                      return r.status, r.read()
+              except urllib.error.HTTPError as e:
+                  return e.code, b''
+          ok = False
+          for i in range(1, 61):
+              try:
+                  c, b = get('/data/meta.json')
+                  m = json.loads(b.decode('utf-8')) if c == 200 else {}
+                  grp = {g['key']: g['count'] for g in m.get('groups', [])}
+                  fresh = (m.get('total') == 36760 and m.get('updated') == UPDATED and m.get('light', {}).get('tag') == UPDATED
+                           and not m.get('light', {}).get('stale') and grp.get('clothes') == 5653
+                           and m.get('light', {}).get('sub', {}).get('clothes', {}).get('setup') == {'n': 1, 'count': 4})
+                  c1, b1 = get('/data/deleted.json'); j1 = json.loads(b1.decode('utf-8')) if c1 == 200 else {}
+                  e_ok = len(j1.get('items', [])) == 505 and any(x.get('i') == '1075_17' for x in j1.get('items', []))
+                  c2, b2 = get('/data/s-clothes.json'); j2 = json.loads(b2.decode('utf-8')) if c2 == 200 else []
+                  s_ok = len(j2) == 5653 and not any(str(x[5]) == '1075_17' for x in j2) and sum(1 for x in j2 if x[10] == '셋업') == 4
+                  c3, b3 = get('/p/1075_18/'); s3 = b3.decode('utf-8', 'ignore')
+                  p_ok = c3 == 200 and ROB in s3 and ROB_OLD not in s3 and '/p/1075_17/' not in s3
+                  c5, _ = get('/p/1075_17/'); g_ok = c5 == 404
+                  c8, b8 = get('/'); ix = b8.decode('utf-8', 'ignore')
+                  idx_ok = c8 == 200 and hashlib.sha256(b8).hexdigest() == IDX_SHA and BARE not in ix and ROB in ix
+                  c9, b9 = get('/sitemap-1.xml'); s9 = b9.decode('utf-8', 'ignore')
+                  sm_ok = c9 == 200 and s9.count('<loc>') == 4991 and '<lastmod>2027-01-01</lastmod>' in s9 and '1075_17' not in s9
+                  if SITE == 'aura':
+                      idx_ok = idx_ok and ix.count('36,760') == 2 and '36,761' not in ix and '36,762' not in ix
+                  else:
+                      idx_ok = idx_ok and '36,760' not in ix and '36,761' not in ix and '36,762' not in ix
+                  t_ok = True
+                  for rel in TPAGES:
+                      cc, bb = get('/' + rel); ss = bb.decode('utf-8', 'ignore')
+                      if not (cc == 200 and ROB in ss and ROB_OLD not in ss and '34,827' not in ss and '36,760' in ss and '/p/1075_17/' not in ss):
+                          t_ok = False; print('totalpage bad', rel, cc); break
+                  b_ok = True
+                  for rel in ['browse/3/index.html', 'browse/b/miu-miu/index.html', 'browse/b/miu-miu/clothing/index.html', 'browse/g/clothes/index.html']:
+                      cc, bb = get('/' + rel); ss = bb.decode('utf-8', 'ignore')
+                      if not (cc == 200 and ROB in ss and ROB_OLD not in ss and '34,827' not in ss and '/p/1075_17/' not in ss):
+                          b_ok = False; print('cardpage bad', rel, cc); break
+                  seo_ok = True
+                  for rel, h in SEO33.items():
+                      cc, bb = get('/' + rel)
+                      if cc != 200 or hashlib.sha256(bb).hexdigest() != h:
+                          seo_ok = False; print('seo0101 bad', rel, cc); break
+                  wf_ok = get('/.github/workflows/sync0101c.yml')[0] == 404 and get('/.github/workflows/sync0101c_payload.tar.gz')[0] == 404
+                  print('try', i, 'meta', fresh, 'del', e_ok, 'scl', s_ok, 'p', p_ok, 'gone', c5, 'idx', idx_ok, 'sm', sm_ok, 'tpages', t_ok, 'card', b_ok, 'seo', seo_ok, 'wf', wf_ok)
+                  if fresh and e_ok and s_ok and p_ok and g_ok and idx_ok and sm_ok and t_ok and b_ok and seo_ok and wf_ok:
+                      ok = True; break
+              except Exception as e:
+                  print('try', i, 'err', repr(e))
+              time.sleep(10)
+          print('verify ok', ok)
+          assert ok
+          PY
+
+      - name: 임시 검증 워크플로 제거
+        run: |
+          set -euo pipefail
+          git config --global user.name "vivid-bot"
+          git config --global user.email "vivid-bot@users.noreply.github.com"
+          git pull --rebase origin main || true
+          git rm -q .github/workflows/sync0101c-verify.yml
+          git commit -q -m "sync0101c 검증 완료 — 임시 검증 워크플로 제거 [skip ci]" --no-verify
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then exit 0; fi
+            echo "push 재시도 $i"; sleep 5
+            git pull --rebase origin main || true
+          done
+          exit 1
