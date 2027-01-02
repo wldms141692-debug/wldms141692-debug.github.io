@@ -1,0 +1,25 @@
+name: oneoff-wave2
+on:
+  push:
+    paths:
+      - '.github/workflows/oneoff-wave2.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply fixes
+        run: |
+          echo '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' | base64 -d | python3 -c "import sys,zlib;exec(zlib.decompress(sys.stdin.buffer.read()))"
+          git config user.name "hayun8031-afk"
+          git config user.email "hayun8031-afk@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -q -m "CREME BOUTIQUE — 정적 /browse/ 그룹 건수 7종 최신화(의류 5,698·가방 15,251 등) + bag JSON-LD numberOfItems"
+          git push -q
+          git rm -q --ignore-unmatch .github/workflows/oneoff-wave2.yml
+          git commit -q -m "임시 워크플로 제거 [skip ci]"
+          git push -q
